@@ -126,6 +126,27 @@ comes from, so some results are fine, and it misses problems that it has no patt
 for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
 comment to the line: `oopsdex:ignore` and the reason.
 
+## Skills for Claude Code
+
+If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
+
+```
+/plugin marketplace add ultradevx/oopsdex
+/plugin install oopsdex@oopsdex
+```
+
+| Skill | Its one job |
+| --- | --- |
+| [`explain-error`](skills/explain-error/SKILL.md) | Finds the cause of an error and fixes it |
+| [`security-check`](skills/security-check/SKILL.md) | Runs the security checks, decides which results are real, and fixes those |
+| [`add-error`](skills/add-error/SKILL.md) | Turns an error you solved into a handbook entry |
+| [`add-security-check`](skills/add-security-check/SKILL.md) | Writes a new security check and tests it |
+
+Claude picks the right one when you ask, for example "why does this fail?". You can
+also start one yourself: `/oopsdex:security-check`. The skills include the handbook, so
+they work without installing Oopsdex. Unlike the `oopsdex` command, which works
+offline, Claude Code sends the code and logs it reads to its AI model.
+
 ## The handbook: written by developers, for developers
 
 Oopsdex's knowledge lives in small, reviewed files in this repo, organized
@@ -159,6 +180,7 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
 - [x] `oopsdex check`: 25 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
+- [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 
 **Next, in this order**

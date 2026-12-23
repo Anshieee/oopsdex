@@ -186,7 +186,7 @@ func TestMistakes(t *testing.T) {
 }
 
 func TestHelpAndVersion(t *testing.T) {
-	for _, args := range [][]string{nil, {"help"}, {"--help"}} {
+	for _, args := range [][]string{nil, {"help"}, {"--help"}, {"check", "--help"}, {"explain", "-h"}} {
 		if code, out, _ := oopsdex("", args...); code != exitOK || !strings.Contains(out, "Usage:") {
 			t.Errorf("%v: exit code %d", args, code)
 		}

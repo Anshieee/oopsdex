@@ -1,0 +1,9 @@
+{
+  "name": "oopsdex",
+  "description": "Explains errors, finds security problems in your code, and helps you share what you solved.",
+  "author": { "name": "The Oopsdex contributors" },
+  "homepage": "https://github.com/ultradevx/oopsdex",
+  "repository": "https://github.com/ultradevx/oopsdex",
+  "license": "MIT",
+  "keywords": ["errors", "debugging", "security", "laravel", "django", "node", "go", "rust"]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "oopsdex",
+  "description": "Skills that use the Oopsdex handbook of errors and security checks.",
+  "owner": { "name": "The Oopsdex contributors" },
+  "plugins": [
+    {
+      "name": "oopsdex",
+      "source": "./",
+      "description": "Explains errors, finds security problems in your code, and helps you share what you solved."
+    }
+  ]
+}

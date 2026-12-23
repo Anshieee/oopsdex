@@ -76,6 +76,9 @@ func (a App) Run(args []string) int {
 		return exitOK
 	}
 	cmd, args := args[0], args[1:]
+	if slices.Contains(args, "--help") || slices.Contains(args, "-h") {
+		cmd = "help"
+	}
 
 	switch cmd {
 	case "help", "--help", "-h":

@@ -16,6 +16,8 @@ read something  →  check it against the handbook  →  report what was found
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
+| `skills/` | Instructions that let Claude Code use Oopsdex, one job per skill |
+| `.claude-plugin/` | Lets people install the skills from this repo |
 | `main.go` | Starts the program and builds the handbook into it |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
@@ -56,6 +58,16 @@ file. That is simple, fast, and lets anyone add a check, but it can't follow a v
 through the program. So every check proves two things in the tests: it finds its
 `unsafe` code and leaves its `safe` code alone. New checks are also tried on real
 projects, because false alarms make people stop reading.
+
+## How the skills work
+
+A skill is a Markdown file that Claude Code reads when it fits the user's question.
+Oopsdex finds a problem, and the skill tells Claude how to confirm it and fix it in
+that project. Skills never repeat what the handbook says. They read it, so one skill
+works for every framework.
+
+`plugin.json` has no `version` on purpose. Claude Code then treats every commit on
+`main` as a new version, so people get new handbook entries when the plugin updates.
 
 ## What comes next
 

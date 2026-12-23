@@ -6,6 +6,11 @@ this is your first open-source pull request or you've never written Go.
 The main ways to help are **adding an error you have solved** and **adding a
 security check**. Each is one small text file, and you don't need Go for it.
 
+**Do you use Claude Code?** Install the
+[Oopsdex skills](README.md#skills-for-claude-code) and say "add this error to oopsdex"
+after you solved one. It writes the file, tests it and asks you before it shares
+anything. Read the result yourself before you agree: your name is on it.
+
 ## Adding an error
 
 1. **Check that it's new.** Look in the [`handbook/errors/`](handbook/errors)
@@ -161,6 +166,9 @@ follow and what is planned.
 
 - Fix a bug or pick an issue labeled `good first issue` or `help wanted`.
 - Improve detection (new manifest files, fewer false positives).
+- Improve a [skill](skills), or add one. Each skill does one job. Try it with a real
+  Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
+  you asked and what happened.
 - Improve docs, the dashboard design or error messages.
 - Report a service that shows the wrong status.
 
