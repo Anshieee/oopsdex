@@ -11,32 +11,47 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
 | Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
 | ✓ [Evidence](git/divergent-branches.md) | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
+| Not tested yet | git/push-rejected-fetch-first | Git won't push because the server has commits you don't have |
+| Not tested yet | git/unrelated-histories | Git won't join two projects that started separately |
+| ✓ [Evidence](go/imported-and-not-used.md) | go/imported-and-not-used | A Go file imports a package that it doesn't use |
 | ✓ [Evidence](go/missing-go-sum-entry.md) | go/missing-go-sum-entry | go.sum doesn't list a package you use |
+| Not tested yet | js/blocked-by-cors | The browser blocks a request to another address (CORS) |
 | ✓ [Evidence](js/cannot-read-properties-of-undefined.md) | js/cannot-read-properties-of-undefined | JavaScript code uses a value that isn't there |
+| ✓ [Evidence](js/json-unexpected-token.md) | js/json-unexpected-token | JavaScript got an HTML page and not JSON |
 | ✓ [Evidence](js/node/address-already-in-use.md) | js/node/address-already-in-use | The port is already used by another program |
 | ✓ [Evidence](js/node/cannot-find-module.md) | js/node/cannot-find-module | Node.js can't find a package or file |
 | ✓ [Evidence](js/node/heap-out-of-memory.md) | js/node/heap-out-of-memory | Node.js ran out of memory |
 | ✓ [Evidence](js/node/import-outside-module.md) | js/node/import-outside-module | A file uses import, but Node.js doesn't read it as a module |
 | ✓ [Evidence](js/node/openssl-unsupported.md) | js/node/openssl-unsupported | An old build tool doesn't work with this Node.js version |
 | ✓ [Evidence](js/npm/ci-needs-lock-file.md) | js/npm/ci-needs-lock-file | npm ci needs a package-lock.json |
+| ✓ [Evidence](js/npm/eacces-permission-denied.md) | js/npm/eacces-permission-denied | npm isn't allowed to write to a folder |
 | ✓ [Evidence](js/npm/eresolve.md) | js/npm/eresolve | npm packages need different versions of the same package |
+| ✓ [Evidence](js/react/hydration-failed.md) | js/react/hydration-failed | React's first render differs from the HTML of the server |
+| ✓ [Evidence](js/react/too-many-re-renders.md) | js/react/too-many-re-renders | A React component changes its state on every render |
 | ✓ [Evidence](php/allowed-memory-size-exhausted.md) | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
 | ✓ [Evidence](php/composer/requirements-could-not-be-resolved.md) | php/composer/requirements-could-not-be-resolved | Composer can't find versions that work together |
 | ✓ [Evidence](php/could-not-find-driver.md) | php/could-not-find-driver | PHP is missing the database extension |
 | ✓ [Evidence](php/headers-already-sent.md) | php/headers-already-sent | PHP printed something before it sent the headers |
 | ✓ [Evidence](php/laravel/class-not-found.md) | php/laravel/class-not-found | PHP can't find a class that the code uses |
+| ✓ [Evidence](php/laravel/csrf-token-mismatch.md) | php/laravel/csrf-token-mismatch | Laravel didn't get a valid CSRF token |
 | ✓ [Evidence](php/laravel/mass-assignment.md) | php/laravel/mass-assignment | Laravel blocked filling a model field |
 | ✓ [Evidence](php/laravel/missing-app-key.md) | php/laravel/missing-app-key | Laravel has no application key |
 | ✓ [Evidence](php/laravel/route-not-defined.md) | php/laravel/route-not-defined | A named route doesn't exist |
 | ✓ [Evidence](php/laravel/sqlstate-1045-access-denied.md) | php/laravel/sqlstate-1045-access-denied | The database rejected the username or password |
+| ✓ [Evidence](php/laravel/sqlstate-1062-duplicate-entry.md) | php/laravel/sqlstate-1062-duplicate-entry | The database already has a row with this value |
 | ✓ [Evidence](php/laravel/sqlstate-2002-connection-refused.md) | php/laravel/sqlstate-2002-connection-refused | Laravel can't reach the database server |
 | ✓ [Evidence](php/laravel/storage-not-writable.md) | php/laravel/storage-not-writable | Laravel isn't allowed to write its log file |
 | ✓ [Evidence](php/laravel/table-not-found.md) | php/laravel/table-not-found | Laravel can't find a database table |
 | ✓ [Evidence](php/laravel/target-class-does-not-exist.md) | php/laravel/target-class-does-not-exist | Laravel can't find a class it needs to create |
 | ✓ [Evidence](php/laravel/vite-manifest-not-found.md) | php/laravel/vite-manifest-not-found | Laravel can't find the built CSS and JavaScript |
+| ✓ [Evidence](python/circular-import.md) | python/circular-import | Two Python files import each other |
+| ✓ [Evidence](python/django/disallowed-host.md) | python/django/disallowed-host | Django doesn't accept this host name |
 | ✓ [Evidence](python/django/no-such-table.md) | python/django/no-such-table | Django can't find a database table |
+| Not tested yet | python/expected-indented-block | Python expects spaces at the start of a line |
 | ✓ [Evidence](python/externally-managed-environment.md) | python/externally-managed-environment | pip may not change the system's Python |
 | ✓ [Evidence](python/module-not-found.md) | python/module-not-found | Python can't find a package |
+| Not tested yet | python/none-not-subscriptable | Python tried to index a None value |
+| ✓ [Evidence](rust/already-borrowed-as-immutable.md) | rust/already-borrowed-as-immutable | Rust code changes a value that is still borrowed |
 | Not tested yet | rust/borrow-of-moved-value | Rust value was used after it was moved |
 
 ## Security checks
