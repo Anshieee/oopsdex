@@ -136,6 +136,23 @@ if (find) {
   show();
 }
 
+// The most of a file that is read. New errors are at the end of a log.
+const MAX_FILE = 5 * 1024 * 1024;
+
+// readLog returns the text of a file, and whether it is only the end of a huge one. The text
+// is empty for a picture or another file that nobody can read.
+async function readLog(file) {
+  let start = Math.max(0, file.size - MAX_FILE);
+  start -= start % 2; // so no UTF-16 character is cut in half
+  // Two marker bytes at the start say that a file is UTF-16. ">" writes that in Windows PowerShell.
+  const [first, second] = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  const encoding = first === 0xff && second === 0xfe ? "utf-16le" : first === 0xfe && second === 0xff ? "utf-16be" : "utf-8";
+  const text = new TextDecoder(encoding).decode(await file.slice(start).arrayBuffer());
+  const sample = text.slice(0, 65536);
+  const strange = sample.match(/[\0-\x08\x0e-\x1a\x1c-\x1f\ufffd]/g)?.length ?? 0;
+  return { text: strange > sample.length / 10 ? "" : text, cut: start > 0 };
+}
+
 const form = document.getElementById("search");
 if (form) {
   const text = document.getElementById("text");
@@ -172,9 +189,77 @@ if (form) {
     return known.length === 1 ? known[0] : undefined;
   };
 
+  // openFile looks for errors in a log file. Like the text in the box, it stays in the browser.
   let wait;
+  let opened = 0;
+  const openFile = async (file, note = "") => {
+    const mine = ++opened;
+    const say = (words, entries) => {
+      if (mine === opened) show(words, entries); // or somebody went on with something else
+    };
+    clearTimeout(wait);
+    const name = file.name;
+    let log, search;
+    try {
+      log = await readLog(file);
+    } catch {
+      return say([`${note}${name} couldn't be read. You can also paste the error into the box.`]);
+    }
+    if (!file.size) return say([`${note}${name} is empty, or it is a folder. Open a log file.`]);
+    if (!log.text) return say([`${note}${name} doesn't look like text. Open a log file, or paste the error into the box.`]);
+    try {
+      search = await loadSearch();
+    } catch {
+      return say(["The errors couldn't be loaded. Check your connection and try again."]);
+    }
+    if (log.cut) note += `Only the last ${MAX_FILE >> 20} MB of this file were read. `;
+    const known = search.explain(log.text).findings.map(({ entry }) => entry);
+    const similar = known.length ? [] : search.similar(log.text);
+    if (known.length === 1) say([`${note}Found it in ${name}:`], known);
+    else if (known.length) say([`${note}Found ${known.length} errors in ${name}. Start with the first one:`], known);
+    else if (similar.length) say([`${note}Found no known error in ${name}, but ${similar.length === 1 ? "this looks" : "these look"} similar:`], similar);
+    else {
+      say([`${note}Found no known error in ${name}. If it has one and you solve it, please `,
+        node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."]);
+    }
+    if (mine === opened) list.querySelector("a")?.focus();
+  };
+
+  // The button is for people without a mouse and on phones.
+  const file = document.getElementById("file");
+  const open = document.getElementById("open");
+  open.addEventListener("click", () => file.click());
+  file.addEventListener("change", () => {
+    if (file.files[0]) openFile(file.files[0]);
+    file.value = ""; // so that the same file can be opened again
+  });
+  open.hidden = false;
+
+  // A file can be dropped anywhere on the page. Otherwise the browser would show the file
+  // itself when somebody misses the box. Text that is dragged goes into the box as always.
+  const hasFile = (event) => event.dataTransfer?.types.includes("Files");
+  let inside = 0; // these two events come for every element under the mouse
+  addEventListener("dragenter", (event) => {
+    if (hasFile(event)) form.classList.toggle("over", ++inside > 0);
+  });
+  addEventListener("dragleave", (event) => {
+    if (hasFile(event)) form.classList.toggle("over", --inside > 0);
+  });
+  addEventListener("dragover", (event) => {
+    if (hasFile(event)) event.preventDefault(); // allows the drop
+  });
+  addEventListener("drop", (event) => {
+    if (!hasFile(event)) return;
+    event.preventDefault();
+    inside = 0;
+    form.classList.remove("over");
+    const files = event.dataTransfer.files;
+    if (files[0]) openFile(files[0], files.length > 1 ? "Only the first file was read. " : "");
+  });
+
   text.addEventListener("focus", () => loadSearch().catch(() => {}));
   text.addEventListener("input", () => {
+    opened++; // what the file says is old now
     clearTimeout(wait);
     wait = setTimeout(() => search(true), 150);
   });

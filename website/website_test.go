@@ -262,6 +262,26 @@ func TestDownloads(t *testing.T) {
 	}
 }
 
+// TestScript checks that the pages have every part that page.js asks for by its name.
+func TestScript(t *testing.T) {
+	_, files := buildSite(t)
+	var pages strings.Builder
+	for name, data := range files {
+		if path.Ext(name) == ".html" {
+			pages.Write(data)
+		}
+	}
+	names := regexp.MustCompile(`getElementById\("([^"]+)"\)`).FindAllStringSubmatch(string(files["page.js"]), -1)
+	if len(names) < 5 {
+		t.Fatalf("found only %d names in page.js", len(names))
+	}
+	for _, m := range names {
+		if !strings.Contains(pages.String(), ` id="`+m[1]+`"`) {
+			t.Errorf("page.js asks for %q, but no page has it", m[1])
+		}
+	}
+}
+
 func TestMarkdown(t *testing.T) {
 	code := func(s string) string { return `<div class="code"><pre><code>` + s + "</code></pre></div>\n" }
 	for _, tt := range []struct{ name, in, want string }{

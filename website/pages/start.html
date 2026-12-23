@@ -16,7 +16,9 @@
 <form method="dialog" id="search">
 <label class="hidden" for="text">Your error or log</label>
 <textarea id="text" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="SQLSTATE[HY000] [2002] Connection refused"></textarea>
-<div class="row"><span>Stays in your browser. Nothing is sent.</span><button class="button">Find the fix</button></div>
+<!-- page.js shows the button for files, because it does nothing without it. -->
+<div class="row"><span>Stays in your browser. Nothing is sent.</span><span class="buttons"><button type="button" id="open" hidden>Open a file</button><button class="button">Find the fix</button></span></div>
+<input type="file" id="file" aria-label="A log file" hidden>
 </form>
 <div id="result" hidden><p role="status"></p><ul></ul></div>
 <noscript><p class="note">The box needs JavaScript. You can also choose your error from <a href="errors/">the list</a>.</p></noscript>

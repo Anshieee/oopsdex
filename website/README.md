@@ -3,8 +3,8 @@
 **https://ultradevx.github.io/oopsdex/**
 
 It has one page for each error and each security check in the [handbook](../handbook), and a
-box to paste an error. Nobody has to write a page: add an entry to the handbook, and its page
-goes online a few minutes after the merge.
+box to paste an error or open a log file. Nobody has to write a page: add an entry to the
+handbook, and its page goes online a few minutes after the merge.
 
 ## Work on it
 
@@ -31,8 +31,8 @@ After a change, stop it with Ctrl+C and start it again.
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error
 matches exactly, it shows up to three that look similar. The search runs in
-the browser, so what people paste is never sent anywhere. Please keep it that way: no
-tracking, and no files from other websites. That's why the pictures of the contributors are
+the browser, so what people paste or open is never sent anywhere. Please keep it that way:
+no tracking, and no files from other websites. That's why the pictures of the contributors are
 copied when the website is built.
 
 ## Publish it
