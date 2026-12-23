@@ -16,12 +16,13 @@ repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
 url=https://github.com/$repo
 all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
-# post <channel> <text> posts as Oopsie. Names and titles come from other people, so
-# they can't mention anybody (allowed_mentions). Flag 4 hides the link previews.
+# post <channel> <text> posts as Oopsie, with the picture for that channel. Names
+# and titles come from other people, so they can't mention anybody (allowed_mentions).
+# Flag 4 hides the link previews.
 post() {
   local secret=DISCORD_$1 body
   local webhook=${!secret:-}
-  body=$(jq -n --arg text "$2" --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie.png" '{
+  body=$(jq -n --arg text "$2" --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie/${1,,}.png" '{
     username: "Oopsie", avatar_url: $avatar, content: $text[:2000], flags: 4, allowed_mentions: {parse: []}
   }')
   if [ -n "${DRY_RUN:-}" ]; then
