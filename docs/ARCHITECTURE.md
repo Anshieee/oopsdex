@@ -8,8 +8,8 @@ Every feature works the same way:
 read something  →  check it against the handbook  →  report what was found
 ```
 
-`oopsdex explain` reads logs. `oopsdex check` reads code. `oopsdex dashboard` does both
-for a whole project.
+`oopsdex explain` reads logs. `oopsdex check` and `oopsdex watch` read code.
+`oopsdex dashboard` does the first two for a whole project.
 
 ## Folders
 
@@ -17,6 +17,7 @@ for a whole project.
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
+| `handbook/services/` | One file per online service, with its addresses |
 | `skills/` | Instructions that let Claude Code use Oopsdex, one job per skill |
 | `.claude-plugin/` | Lets people install the skills from this repo |
 | `labs/` | Test apps that prove the handbook, and the evidence |
@@ -27,8 +28,9 @@ for a whole project.
 | `internal/logs/` | Reads logs of any size and encoding |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
 | `internal/check/` | Finds possible security problems in code |
-| `internal/dashboard/` | Shows the results of both in one terminal screen |
-| `internal/project/` | Knows which files are a project's own code, and its frameworks |
+| `internal/watch/` | Finds the outside addresses in code and settings |
+| `internal/dashboard/` | Shows errors and security problems in one terminal screen |
+| `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
 
@@ -39,7 +41,10 @@ and they never use `cli`:
 main → cli ─→ dashboard → explain, check, project
            ├→ explain   → handbook, logs, project
            ├→ check     → handbook, logs, project
+           ├→ watch     → handbook, project
            └→ outage    → project
+
+project → logs
 ```
 
 ## Rules
@@ -48,8 +53,8 @@ main → cli ─→ dashboard → explain, check, project
    but not Go must be able to add a Django error.
 2. **Adding a framework means adding files.** If it needs a change in the
    program, the program is missing something general.
-3. **What Oopsdex reads stays on the user's computer.** `explain` and `check` never
-   use the network. A command that needs it says so in its help.
+3. **What Oopsdex reads stays on the user's computer.** `explain`, `check`
+   and `watch` never use the network. A command that needs it says so in its help.
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
    that an app is secure.
 5. **No empty folders.** A folder is added together with the first thing in it.
@@ -63,6 +68,18 @@ file. That is simple, fast, and lets anyone add a check, but it can't follow a v
 through the program. So every check proves two things in the tests: it finds its
 `unsafe` code and leaves its `safe` code alone. New checks are also tried on real
 projects, because false alarms make people stop reading.
+
+## How `oopsdex watch` works
+
+It reads the same files as `check`, plus settings like `.env`. The package has three parts:
+
+- `line.go` finds the addresses in one line of code.
+- `judge.go` decides what to say about an address: look at it, unknown or known.
+- `watch.go` does that for a whole project.
+
+Two rules keep it honest. If it isn't sure whether something is an address, it shows it:
+one too many is better than a hidden one. And it keeps only the host name and the place,
+never the line, because an address can contain a password.
 
 ## How `oopsdex dashboard` works
 
@@ -121,8 +138,11 @@ These parts don't exist yet. They are written down so that new work fits them.
 
 ### Live requests: `oopsdex watch`
 
-First, a list of the outside addresses that a project's code talks to. Then, live:
-each request and response of an app while you develop it, with a mark on
-destinations that you haven't approved. It can say that an address is unknown,
-not that it belongs to an attacker. Requests contain passwords and personal data,
-so they stay on the computer, secrets are hidden, and old ones are deleted.
+`oopsdex watch -- <command>` will start an app with a small proxy next to it, so it shows
+which addresses the app and its packages really contact. It sees the name of the other
+computer, not the content, because that is encrypted, and we don't break the encryption.
+Some requests don't use a proxy, so it can't show all of them.
+
+After that, the dashboard will show the requests that a browser sends to the app, and the
+responses. They contain passwords and personal data, so secrets are hidden, nothing is
+saved to disk, and only the last 200 stay in memory.

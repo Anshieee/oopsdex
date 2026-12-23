@@ -1,5 +1,5 @@
-// Package handbook reads the files that developers write in handbook/: errors
-// and security checks.
+// Package handbook reads the files that developers write in handbook/: errors,
+// security checks and services.
 package handbook
 
 import (

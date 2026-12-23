@@ -59,7 +59,7 @@ func TestProjectSkipsWhatIsNotYourCode(t *testing.T) {
 		"notes.txt":                     unsafeGo,
 		"public/app.min.js":             "eval(code)",
 		"storage/framework/views/a.php": `<?php DB::select("$x");`,
-		"huge.go":                       unsafeGo + strings.Repeat("// long\n", maxFile/8),
+		"huge.go":                       unsafeGo + strings.Repeat("// long\n", 1<<17),
 	}))
 	if want := []string{"internal/storage/user.go", "main.go"}; !slices.Equal(files, want) {
 		t.Errorf("found problems in %v, want %v", files, want)

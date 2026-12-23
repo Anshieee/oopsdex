@@ -7,10 +7,10 @@
 Oopsdex is a handbook of problems written by developers, for every stack:
 Laravel, Django, Node, Docker, Go, Rust… Point it at a log or paste an error, and
 get the cause and the fix. Point it at your project, and it shows possible
-security problems in the code.
+security problems in the code and the outside addresses that it talks to.
 
-> 🚧 **Early stage.** `oopsdex explain`, `check` and `dashboard` work, and the handbook
-> is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
+> 🚧 **Early stage.** `oopsdex explain`, `check`, `watch` and `dashboard` work, and the
+> handbook is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
 **[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
 
@@ -47,16 +47,19 @@ oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
 
-oopsdex dashboard                            # both for this folder, in one screen
+oopsdex watch                                # the outside addresses in this folder's code
+
+oopsdex dashboard                            # errors and security problems, in one screen
 
 oopsdex list                                 # everything in the handbook
 oopsdex list laravel                         # only one stack
 oopsdex show missing-app-key                 # one entry
 ```
 
-For scripts and CI, add `--json` to `explain` or `check`. `explain` exits with 0 if
+For scripts and CI, add `--json` to `explain`, `check` or `watch`. `explain` exits with 0 if
 it knows the error and 1 if not. `check` exits with 0 if it found nothing and 1 if
-it found possible problems. 2 always means that something went wrong.
+it found possible problems. `watch` exits with 1 if there is an address that you should
+look at. 2 always means that something went wrong.
 
 ## The problem
 
@@ -132,6 +135,45 @@ comes from, so some results are fine, and it misses problems that it has no patt
 for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
 comment to the line: `oopsdex:ignore` and the reason.
 
+## Who does your app talk to?
+
+`oopsdex watch` lists every outside address in your code and settings, with the file
+and line:
+
+```
+$ oopsdex watch
+
+Read 42 files and found 4 outside addresses.
+Tests, documentation, installed packages and links to click are left out.
+
+⚠️  Look at these
+   webhook.site  (Webhook.site: shows the requests that it receives)
+     Whoever made this address can read everything that is sent to it. It is for tests, not for a finished app.
+     app/Jobs/SendReport.php:31
+
+❔ Do you know these?
+   api.some-company.com
+     app/Services/Rates.php:12
+   my-shop.s3.amazonaws.com  (Amazon Web Services: files, databases and servers)
+     Anybody can get an address or an account there. Check that this one is yours.
+     config/filesystems.php:52
+
+✅ Known
+   api.stripe.com  (Stripe: payments)
+     app/Services/Payment.php:20
+```
+
+It also points out bare IP addresses, `http://` without encryption, and addresses that
+are written to look like another one, like `https://api.stripe.com@other.com`. It shows
+only the name of the computer, never the whole address, because that can contain a key.
+
+**What it can't do:** it reads only your own code, not installed packages. It can't show an
+address that the app puts together while it runs, or one that somebody hides on purpose. If
+an address is fine, add `oopsdex:ignore` and the reason in a comment.
+
+The known services are small files in [`handbook/services/`](handbook/services).
+[Add one that you use](CONTRIBUTING.md#adding-a-service): it takes five minutes.
+
 ## Dashboard
 
 `oopsdex dashboard` finds the logs of your project, and shows the known errors and the
@@ -200,6 +242,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
 - [x] `oopsdex check`: 27 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
+- [x] `oopsdex watch`: the outside addresses in your code
 - [x] `oopsdex dashboard`: errors and security problems in one terminal screen
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Go, and Rust, which prove the handbook with real errors and real attacks
 - [x] Four skills for Claude Code
@@ -207,8 +250,9 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 **Next, in this order**
 
-- [ ] `oopsdex watch`: shows your app's requests and responses while you develop,
-  and marks unknown destinations
+- [ ] `oopsdex watch -- <command>`: starts your app and shows the addresses that it and its
+  packages really contact
+- [ ] The requests and responses of your app in the dashboard, with secrets hidden
 - [ ] A website with one page per error
 
 **Later:** translations, hiding secrets when you share a log, and integrations with

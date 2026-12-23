@@ -10,7 +10,7 @@ import (
 )
 
 // document is one handbook file: a header between two "---" lines, then "## "
-// sections. Errors and security checks use the same format with other keys.
+// sections. Errors, security checks and services use the same format with other keys.
 type document struct {
 	header   map[string][]string
 	sections map[string]string
@@ -20,7 +20,7 @@ type document struct {
 type format struct {
 	keys     []string // allowed header keys besides title and links
 	quoted   []string // keys whose values must be in 'single quotes'
-	sections []string // required sections
+	sections []string // required sections; without any, the file is only a header
 }
 
 // load reads every file in a handbook folder. It reports all broken files at
@@ -59,7 +59,7 @@ func (f format) parse(text string) (document, error) {
 	if !ok {
 		return document{}, errors.New(`the file must start with a "---" line`)
 	}
-	header, body, ok := strings.Cut(rest, "\n---\n")
+	header, body, ok := strings.Cut(rest+"\n", "\n---\n")
 	if !ok {
 		return document{}, errors.New(`the header must end with a "---" line`)
 	}
@@ -121,8 +121,10 @@ func (f format) parseHeader(header string) (map[string][]string, error) {
 	if len(values["title"]) == 0 {
 		return nil, errors.New("title is missing")
 	}
-	if strings.Contains(values["title"][0], ": ") {
-		return nil, errors.New(`title can't contain ": " (GitHub can't show the file then)`)
+	for _, key := range allowed {
+		if !slices.Contains(f.quoted, key) && strings.Contains(strings.Join(values[key], "\n"), ": ") {
+			return nil, fmt.Errorf(`%s can't contain ": " (GitHub can't show the file then)`, key)
+		}
 	}
 	for _, link := range values["links"] {
 		if !strings.HasPrefix(link, "https://") {
@@ -157,6 +159,9 @@ func (f format) parseSections(body string) (map[string]string, error) {
 		}
 		if section == "" {
 			if strings.TrimSpace(line) != "" {
+				if len(names) == 0 {
+					return nil, fmt.Errorf("text after the header: %q", line)
+				}
 				return nil, fmt.Errorf("text before %s: %q", names[0], line)
 			}
 			continue

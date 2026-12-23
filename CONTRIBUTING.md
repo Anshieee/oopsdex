@@ -3,8 +3,9 @@
 Thanks for helping! Oopsdex is built to be easy to contribute to, even if
 this is your first open-source pull request or you've never written Go.
 
-The main ways to help are **adding an error you have solved** and **adding a
-security check**. Each is one small text file, and you don't need Go for it.
+The main ways to help are **adding an error you have solved**, **adding a security
+check** and **adding a service**. Each is one small text file, and you don't need Go for it.
+A service is the smallest: a good first pull request.
 
 **Do you use Claude Code?** Install the
 [Oopsdex skills](README.md#skills-for-claude-code) and say "add this error to oopsdex"
@@ -105,6 +106,35 @@ quoting rules as errors.
 **Try it on a real project before you open the pull request:**
 `go run . check <folder>`. A check that reports a lot of good code does more harm
 than good, because people stop reading the results.
+
+## Adding a service
+
+`oopsdex watch` shows who an app talks to. For that, it must know who runs an address.
+Copy [`_template.md`](handbook/services/_template.md) to
+`handbook/services/<name>.md` and fill it in. That is the whole file:
+
+```markdown
+---
+title: Mailgun
+hosts:
+  - 'api.mailgun.net'
+  - 'smtp.mailgun.org'
+about: sends emails
+links: https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview
+---
+```
+
+| Key | What to write |
+| --- | --- |
+| `title` | The name of the service. |
+| `hosts` | The addresses that apps use, without `https://`. `*.example.com` means every name that ends with `.example.com`. |
+| `about` | What it is for, in a few words. |
+| `links` | An official page that names these addresses. We check it. |
+| `shared` | Write `yes` if anybody can get an address or an account there, like `my-files.s3.amazonaws.com`. Otherwise leave it out. |
+| `warning` | Only for a service that a finished app shouldn't use, like one that shows everything it receives. Say why, in at most 120 characters. |
+
+Use `*` only if the company controls every name behind it, or add `shared: yes`. Otherwise a
+stranger's address would be shown as known. Try it with `go run . watch <folder>`.
 
 ## Setup for working on the code
 

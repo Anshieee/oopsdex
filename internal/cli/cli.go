@@ -20,6 +20,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/outage"
 	"github.com/ultradevx/oopsdex/internal/project"
+	"github.com/ultradevx/oopsdex/internal/watch"
 )
 
 const usage = `Oopsdex tells you what is wrong with your app, why, and how to fix it.
@@ -29,7 +30,8 @@ Usage:
   oopsdex explain "<error text>"   explain an error you paste in quotes
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex check [folder]           find possible security problems in your code
-  oopsdex dashboard [folder]       both for a whole project, in one terminal screen
+  oopsdex watch [folder]           list the outside addresses in your code
+  oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
 
@@ -39,12 +41,13 @@ Outage check (needs internet):
   oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
-  --json                           print the result of explain or check as JSON
+  --json                           print the result of explain, check or watch as JSON
   --version, --help
 
 Exit codes:
   explain   0 = explained, 1 = no known error found
   check     0 = nothing found, 1 = possible problems found
+  watch     0 = fine, 1 = there is an address that you should look at
   scan      0 = fine, 1 = a service is down
   all       2 = something went wrong
 `
@@ -52,7 +55,7 @@ Exit codes:
 const (
 	exitOK      = 0
 	exitNothing = 1 // explain found no known error
-	exitProblem = 1 // check found a possible problem, or scan a service that is down
+	exitProblem = 1 // check or watch found something to look at, or scan a service that is down
 	exitFailure = 2
 )
 
@@ -91,12 +94,16 @@ func (a App) Run(args []string) int {
 		fmt.Fprintln(stdout, "oopsdex", versionString(a.Version))
 		return exitOK
 
-	case "explain", "check", "dashboard", "list", "show":
+	case "explain", "check", "watch", "dashboard", "list", "show":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
 		}
 		checks, err := handbook.LoadChecks(a.Handbook)
+		if err != nil {
+			return fail(err)
+		}
+		services, err := handbook.LoadServices(a.Handbook)
 		if err != nil {
 			return fail(err)
 		}
@@ -106,12 +113,14 @@ func (a App) Run(args []string) int {
 			code, err = runExplain(args, entries, stdin, stdout, stderr)
 		case "check":
 			code, err = runCheck(args, checks, stdout)
+		case "watch":
+			code, err = runWatch(args, services, stdout)
 		case "dashboard":
 			code, err = runDashboard(args, entries, checks, stdin, stdout)
 		case "list":
-			code, err = runList(args, entries, checks, stdout)
+			code, err = runList(args, entries, checks, services, stdout)
 		case "show":
-			code, err = runShow(args, entries, checks, stdout)
+			code, err = runShow(args, entries, checks, services, stdout)
 		}
 		if err != nil {
 			return fail(err)
@@ -242,20 +251,25 @@ func isTerminal(f *os.File) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
-func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, error) {
-	asJSON := false
+// folderAndJSON reads the arguments of a command that reads a folder.
+func folderAndJSON(cmd string, args []string) (folder string, asJSON bool, err error) {
 	var folders []string
 	for _, a := range args {
 		switch {
 		case a == "--json":
 			asJSON = true
 		case strings.HasPrefix(a, "-"):
-			return 0, fmt.Errorf("unknown option %s", a)
+			return "", false, fmt.Errorf("unknown option %s", a)
 		default:
 			folders = append(folders, a)
 		}
 	}
-	folder, err := projectFolder("check", folders)
+	folder, err = projectFolder(cmd, folders)
+	return folder, asJSON, err
+}
+
+func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, error) {
+	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
 	}
@@ -280,6 +294,29 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 		return 0, err
 	}
 	printCheck(stdout, report, frameworks)
+	return code, nil
+}
+
+func runWatch(args []string, services []handbook.Service, stdout io.Writer) (int, error) {
+	folder, asJSON, err := folderAndJSON("watch", args)
+	if err != nil {
+		return 0, err
+	}
+	report, err := watch.Project(folder, services)
+	if err != nil {
+		return 0, err
+	}
+	if report.Files == 0 {
+		return 0, fmt.Errorf("found no code in %s that Oopsdex can read. It knows %s", folder, watch.Languages)
+	}
+	code := exitOK
+	if len(report.Addresses) > 0 && report.Addresses[0].Group == watch.Suspect { // these come first
+		code = exitProblem
+	}
+	if asJSON {
+		return code, printWatchJSON(stdout, report)
+	}
+	printWatch(stdout, report)
 	return code, nil
 }
 
@@ -323,7 +360,7 @@ func runDashboard(args []string, entries []handbook.Entry, checks []handbook.Che
 	return exitOK, dashboard.Run(stdin, stdout, folder, entries, checks)
 }
 
-func runList(args []string, entries []handbook.Entry, checks []handbook.Check, stdout io.Writer) (int, error) {
+func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {
 	prefix := ""
 	if len(args) > 0 {
 		prefix = strings.Trim(args[0], "/")
@@ -341,13 +378,16 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	for _, c := range checks {
 		list(c.ID, c.Title)
 	}
+	for _, s := range services {
+		list(s.ID, s.Title+": "+s.About)
+	}
 	if count == 0 {
 		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", prefix)
 	}
 	return exitOK, nil
 }
 
-func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, stdout io.Writer) (int, error) {
+func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {
 	if len(args) != 1 {
 		return 0, errors.New(`give one ID. "oopsdex list" shows them all`)
 	}
@@ -367,6 +407,9 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	}
 	for i := range checks {
 		add(checks[i].ID, func() { printCheckEntry(stdout, &checks[i]) })
+	}
+	for i := range services {
+		add(services[i].ID, func() { printService(stdout, &services[i]) })
 	}
 	switch len(ids) {
 	case 0:

@@ -91,6 +91,7 @@ new_entries() {
     title=$(git show "$1:$file" | sed -n "s/^title: *//p" | head -1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")
     kind='Error'
     if [[ $file == handbook/security/* ]]; then kind='Security check'; fi
+    if [[ $file == handbook/services/* ]]; then kind='Service'; fi
     count=$((count + 1))
     if [ "$count" -le 8 ]; then list+="
 • **$kind:** [$(plain "$title")]($url/blob/main/$file)"; fi
