@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -34,6 +35,7 @@ Usage:
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
+  oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
 
@@ -385,16 +387,44 @@ func projectFolder(cmd string, folders []string) (string, error) {
 }
 
 func runDashboard(args []string, entries []handbook.Entry, checks []handbook.Check, stdin io.Reader, stdout io.Writer) (int, error) {
-	for _, a := range args {
-		if strings.HasPrefix(a, "-") {
-			return 0, fmt.Errorf("unknown option %s", a)
+	var folders []string
+	appPort := 0
+	for i := 0; i < len(args); i++ {
+		name, value, hasValue := strings.Cut(args[i], "=")
+		switch {
+		case name == "--app":
+			if !hasValue && i+1 < len(args) {
+				i++
+				value = args[i]
+			}
+			var err error
+			if appPort, err = readPort(value); err != nil {
+				return 0, err
+			}
+		case strings.HasPrefix(name, "-"):
+			return 0, fmt.Errorf("unknown option %s", name)
+		default:
+			folders = append(folders, args[i])
 		}
 	}
-	folder, err := projectFolder("dashboard", args)
+	folder, err := projectFolder("dashboard", folders)
 	if err != nil {
 		return 0, err
 	}
-	return exitOK, dashboard.Run(stdin, stdout, folder, entries, checks)
+	return exitOK, dashboard.Run(stdin, stdout, folder, appPort, entries, checks)
+}
+
+// readPort reads the port of an app on this computer. People often paste its address.
+func readPort(text string) (int, error) {
+	for _, start := range []string{"http://", "localhost:", "127.0.0.1:"} {
+		text = strings.TrimPrefix(text, start)
+	}
+	port, err := strconv.Atoi(strings.TrimSuffix(text, "/"))
+	if err != nil || port < 1 || port > 65535 {
+		return 0, errors.New("write the port of your app after --app, like: oopsdex dashboard --app 8000. " +
+			"It is the number at the end of http://localhost:8000. The app must run on this computer")
+	}
+	return port, nil
 }
 
 func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {

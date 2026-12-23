@@ -88,22 +88,32 @@ func (s *Screen) between(left, right line) line {
 }
 
 func (s *Screen) tabTitles() line {
-	out := line{{" ", plain}}
-	for i, name := range []string{"Errors", "Security"} {
-		title := fmt.Sprintf(" %d %s ", i+1, name)
-		if s.data != nil {
-			title = fmt.Sprintf(" %d %s (%d) ", i+1, name, len(s.data.tab(i).items))
-		}
-		st := faint
-		if i == s.active {
-			st = tabOpen
-		}
-		out = append(out, span{title, st}, span{" ", plain})
+	out := s.tabNames(true)
+	if out.width() > s.columns {
+		out = s.tabNames(false)
 	}
 	if s.reading && s.data != nil {
 		out = append(out, span{" Reading…", accent})
 	}
 	return out.cut(s.columns)
+}
+
+// tabNames is the names of all tabs. In a narrow window the others are only a number.
+func (s *Screen) tabNames(all bool) line {
+	out := line{{" ", plain}}
+	for i, name := range []string{"Errors", "Security", "Requests"} {
+		title, st := fmt.Sprintf(" %d %s ", i+1, name), faint
+		if tab := s.tab(i); tab != nil && (i != requestsPage || len(tab.items) > 0) {
+			title = fmt.Sprintf(" %d %s (%d) ", i+1, name, len(tab.items))
+		}
+		if i == s.active {
+			st = tabOpen
+		} else if !all {
+			title = fmt.Sprintf(" %d ", i+1)
+		}
+		out = append(out, span{title, st}, span{" ", plain})
+	}
+	return out
 }
 
 func (s *Screen) rule(right string) line {
@@ -116,11 +126,14 @@ func (s *Screen) keys() []line {
 	hints := [][2]string{{"↑↓ jk", "move"}, {"Enter", "open"}, {"Tab", "switch"}, {"r", "read again"}, {"q", "quit"}}
 	if v := s.tabs[s.active]; v.open {
 		hints = [][2]string{{"↑↓ jk", "scroll"}, {"Esc", "back"}, {"Tab", "switch"}, {"r", "read again"}, {"q", "quit"}}
-	} else if s.data == nil || len(s.data.tab(s.active).items) == 0 {
+	} else if tab := s.tab(s.active); tab == nil || len(tab.items) == 0 {
 		hints = [][2]string{{"↑↓ jk", "scroll"}, {"Tab", "switch"}, {"r", "read again"}, {"q", "quit"}}
 	}
 	rows := []line{nil}
 	for _, h := range hints {
+		if h[0] == "r" && s.active == requestsPage {
+			continue // new requests appear without it
+		}
 		row := &rows[len(rows)-1]
 		if row.width()+width(h[0]+h[1])+4 > s.columns && len(rows) < 2 {
 			rows = append(rows, nil)
@@ -136,10 +149,10 @@ func (s *Screen) keys() []line {
 
 // page lays out what the active tab shows.
 func (s *Screen) page() page {
-	if s.data == nil {
+	tab, v := s.tab(s.active), s.tabs[s.active]
+	if tab == nil {
 		return page{lines: []line{{{"  Reading the project…", plain}}}}
 	}
-	tab, v := s.data.tab(s.active), s.tabs[s.active]
 	switch {
 	case len(tab.items) == 0:
 		return page{lines: s.layout(tab.notes)}
@@ -188,11 +201,8 @@ func mark(selected bool) string {
 
 // title returns the title of an item. In a list only the first line is used.
 func (s *Screen) title(it item, selected bool) []line {
-	dot, st := red, strong
-	if s.active == 1 {
-		dot = yellow
-	}
-	bar := line{{" " + mark(selected), accent}, {"● ", dot}}
+	st := strong
+	bar := line{{" " + mark(selected), accent}, {"● ", it.dot}}
 	if selected {
 		st = accent
 	}
@@ -219,6 +229,12 @@ func (s *Screen) facts(it item, st style) line {
 	facts := it.facts
 	room := s.columns - 5
 	file := clean(it.file)
+	if file == "" {
+		for len(facts) > 1 && width(strings.Join(facts, " · ")) > room {
+			facts = facts[:len(facts)-1]
+		}
+		return line{{"    ", plain}, {clean(strings.Join(facts, " · ")), st}}.cut(s.columns)
+	}
 	for len(facts) > 0 && width(strings.Join(facts, " · "))+3+min(width(file), 20) > room {
 		facts = facts[:len(facts)-1]
 	}
@@ -258,6 +274,13 @@ func (s *Screen) layout(blocks []block) []line {
 			add(4, markdown(b.text, columns, s.color)...)
 		case literal:
 			add(indent, line{{clean(text), code}}.wrap(columns)...)
+		case source:
+			for _, text := range strings.Split(b.text, "\n") {
+				text = clean(text)
+				body := strings.TrimLeft(text, " ")
+				hang := min(len(text)-len(body), columns/2)
+				add(indent+hang, line{{body, code}}.wrap(columns-hang)...)
+			}
 		case place:
 			add(4, line{{clean(text), plain}}.wrap(columns)...)
 		case remark:

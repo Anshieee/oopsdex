@@ -105,9 +105,12 @@ func TestOpenAndBack(t *testing.T) {
 	press(s, KeySecondTab, KeyDown, KeyEnter)
 	wantText(t, s, "● A variable is put directly into an SQL query", "Risk\n", "Fix\n", "Where\n    app/a.php:2\n      $u = DB::select",
 		"More\n    https://", "oopsdex:ignore", "Esc back")
+	press(s, KeyTab)
+	wantText(t, s, "oopsdex dashboard --app 8000")
 	press(s, KeyTab) // each tab keeps its place
 	wantText(t, s, "npm-debug.log")
-	press(s, KeyTab)
+	press(s, KeyTabBack)
+	press(s, KeyTabBack)
 	wantText(t, s, "Risk\n")
 	press(s, KeyBack)
 	wantText(t, s, "▌● A variable is put directly")
@@ -169,10 +172,11 @@ func TestNotesBelowTheList(t *testing.T) {
 // be visible.
 func TestEverySize(t *testing.T) {
 	data := readProject(t, shop)
-	keys := []Key{KeyNone, KeyDown, KeyDown, KeyEnter, KeyPageDown, KeyEnd, KeyBack, KeyTab, KeyDown, KeyEnter, KeyDown, KeyBack, KeyHome}
+	keys := []Key{KeyNone, KeyDown, KeyDown, KeyEnter, KeyPageDown, KeyEnd, KeyBack, KeyTab, KeyDown, KeyEnter, KeyDown, KeyBack, KeyTab, KeyDown, KeyEnter, KeyPageDown, KeyBack, KeyHome}
 	for columns := 2; columns <= 130; columns += 5 {
 		for rows := 1; rows <= 45; rows += 3 {
 			s := NewScreen(columns, rows, false)
+			s.ShowRequests(Tab{items: []item{requestItem(login), requestItem(login)}, notes: noApp.notes})
 			text(t, s)
 			s.Show(data)
 			for _, k := range keys {
@@ -252,7 +256,7 @@ func TestManyPlaces(t *testing.T) {
 func TestOutsideTextIsSafe(t *testing.T) {
 	const evil = "\x1b]0;title\a\x1b[2J\u009b31m\r\b\u202egnp.exe\x7f"
 	data := Data{Name: evil, Frameworks: []string{"PHP"}}
-	block := []block{{heading, evil}, {paragraphs, evil}, {literal, evil}, {place, evil}, {remark, evil}}
+	block := []block{{heading, evil}, {paragraphs, evil}, {literal, evil}, {source, evil}, {place, evil}, {remark, evil}}
 	data.Errors = Tab{items: []item{{id: "x", title: evil, facts: []string{evil}, file: evil, detail: block}}, notes: block}
 	data.Security = Tab{notes: block}
 

@@ -25,18 +25,19 @@ type Data struct {
 	Security   Tab
 }
 
-// Tab is one of the two lists.
+// Tab is one of the lists.
 type Tab struct {
 	items []item
 	notes []block // below the list, or the whole text if there are no items
 }
 
-// item is one error or one possible security problem.
+// item is one error, one possible security problem or one request.
 type item struct {
 	id     string
 	title  string
+	dot    style    // the color of the mark in front
 	facts  []string // the most important first; a small window drops the last
-	file   string   // the first place
+	file   string   // the first place, if there is one
 	detail []block  // what opens with Enter
 }
 
@@ -53,6 +54,7 @@ const (
 	heading    blockKind = iota
 	paragraphs           // Markdown from the handbook or this package
 	literal              // code or a log line, shown exactly as it is
+	source               // the same with many lines, which stay as they are
 	place                // a file name
 	remark               // less important
 	gap                  // an empty line
@@ -109,7 +111,7 @@ func errorsTab(r explain.ProjectReport) Tab {
 		for _, f := range found {
 			g := byID[f.Entry.ID]
 			if g == nil {
-				g = &group{entry: f.Entry, sample: f.Text, item: &item{id: f.Entry.ID, title: f.Entry.Title, file: l.File}}
+				g = &group{entry: f.Entry, sample: f.Text, item: &item{id: f.Entry.ID, title: f.Entry.Title, dot: red, file: l.File}}
 				byID[f.Entry.ID] = g
 				groups = append(groups, g)
 			}
@@ -200,7 +202,7 @@ func securityTab(r check.Report) Tab {
 	for _, f := range r.Findings {
 		first := f.Places[0]
 		it := item{
-			id: f.Check.ID, title: f.Check.Title, file: fmt.Sprintf("%s:%d", first.File, first.Line),
+			id: f.Check.ID, title: f.Check.Title, dot: yellow, file: fmt.Sprintf("%s:%d", first.File, first.Line),
 			facts: []string{plural(len(f.Places), "place")},
 		}
 		if len(f.Places) > 1 {

@@ -97,6 +97,8 @@ func (st style) codes(color bool) string {
 			return "31"
 		case yellow:
 			return "33"
+		case green:
+			return "32"
 		}
 	}
 	return ""

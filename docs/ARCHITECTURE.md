@@ -29,7 +29,8 @@ read something  →  check it against the handbook  →  report what was found
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
-| `internal/dashboard/` | Shows errors and security problems in one terminal screen |
+| `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
+| `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
@@ -38,7 +39,7 @@ Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:
 
 ```
-main → cli ─→ dashboard → explain, check, project
+main → cli ─→ dashboard → explain, check, project, requests
            ├→ explain   → handbook, logs, project
            ├→ check     → handbook, logs, project
            ├→ watch     → handbook, project
@@ -94,10 +95,10 @@ exit code stay as they are; Oopsdex writes to the error output.
 
 ## How `oopsdex dashboard` works
 
-It doesn't find anything itself. `explain` and `check` do, and the dashboard shows what
-they return. The package has three parts:
+It doesn't find anything itself. `explain`, `check` and `requests` do, and the dashboard
+shows what they return. The package has three parts:
 
-- `content.go` turns the results into two lists.
+- `content.go` and `requests.go` turn the results into lists.
 - `screen.go` and `draw.go` hold the state and draw it as rows of text. They don't know
   about a terminal, so the tests press keys and read the screen.
 - `run.go` and `terminal.go` connect that to a real terminal. They put it back as it was
@@ -106,6 +107,21 @@ they return. The package has three parts:
 Log lines and file names come from outside and could contain codes that control the
 terminal. So text is cleaned before it is laid out, and `encode` cleans it once more: it
 is the only function that writes terminal codes.
+
+### The requests to an app
+
+With `--app 8000`, `internal/requests` opens a second port on this computer and passes
+everything on to the app. The browser and the app get exactly what the other one sent.
+
+- `recorder.go` passes requests on and keeps the newest 200 in memory. It refuses requests
+  under another name than this computer's, so a website can't use it to read the app.
+- `body.go` lays out JSON, forms and text. JSON that was cut at the end works too.
+- `hide.go` hides secrets **before** a request gets into the list. It goes by the name
+  (`password`, `X-Api-Key`), by the look (`ghp_…`), and by what it has seen: a password
+  that the app sends back in its answer is hidden there too.
+
+If you find a secret that isn't hidden, add its name to `secretNames` and an example to
+`hide_test.go`.
 
 ## How the skills work
 
@@ -142,13 +158,3 @@ programs. So there is no server that has to stay on, and nothing that people pas
 It is written in JavaScript, because Go programs are too large for the free plan. Both
 use the same handbook: `go run ./bot` turns it into JSON. The tests check that every
 example gives the same result in JavaScript, so the answers can't drift apart.
-
-## What comes next
-
-These parts don't exist yet. They are written down so that new work fits them.
-
-### The requests and responses of an app
-
-The dashboard will show the requests that a browser sends to the app, and the
-responses. They contain passwords and personal data, so secrets are hidden, nothing is
-saved to disk, and only the last 200 stay in memory.

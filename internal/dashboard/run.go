@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/requests"
 )
 
 const (
@@ -19,13 +20,14 @@ const (
 	escWait = 100 * time.Millisecond
 
 	// Windows has no signal for a new window size, so every system asks again
-	// this often. It takes a few microseconds.
+	// this often, and also for new requests. It takes a few microseconds.
 	sizeCheck = 150 * time.Millisecond
 )
 
 // Run shows the dashboard until the user quits. It always puts the terminal
-// back as it was.
-func Run(in io.Reader, out io.Writer, root string, entries []handbook.Entry, checks []handbook.Check) error {
+// back as it was. With the port of an app, it also shows the requests to it; 0 means
+// that there is none.
+func Run(in io.Reader, out io.Writer, root string, appPort int, entries []handbook.Entry, checks []handbook.Check) error {
 	// First, so a signal can't stop the program between changing the terminal
 	// and being able to change it back.
 	signals := make(chan os.Signal, 1)
@@ -36,7 +38,15 @@ func Run(in io.Reader, out io.Writer, root string, entries []handbook.Entry, che
 	if err != nil {
 		return err
 	}
-	return t.run(func() Data { return Read(root, entries, checks) }, signals, useColor())
+	var app *requests.Recorder
+	if appPort != 0 {
+		if app, err = requests.Start(appPort); err != nil {
+			t.restore()
+			return err
+		}
+		defer app.Close()
+	}
+	return t.run(func() Data { return Read(root, entries, checks) }, app, signals, useColor())
 }
 
 // result is what a reading of the project ends with.
@@ -61,7 +71,7 @@ func readInBackground(read func() Data) <-chan result {
 	return done
 }
 
-func (t *terminal) run(read func() Data, signals <-chan os.Signal, color bool) error {
+func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan os.Signal, color bool) error {
 	// Runs after an error and a panic too. A panic is printed after that, when
 	// the normal screen is back.
 	defer func() {
@@ -94,6 +104,11 @@ func (t *terminal) run(read func() Data, signals <-chan os.Signal, color bool) e
 
 	columns, rows := t.size()
 	screen := NewScreen(columns, rows, color)
+	version := 0
+	if app != nil {
+		screen.ShowRequests(requestsTab(app))
+		screen.Press(KeyThirdTab)
+	}
 	project := readInBackground(read)
 	sizes := time.NewTicker(sizeCheck)
 	defer sizes.Stop()
@@ -133,6 +148,10 @@ func (t *terminal) run(read func() Data, signals <-chan os.Signal, color bool) e
 					return fmt.Errorf("can't draw the dashboard: %w", err)
 				}
 				drawn = ""
+			}
+			if app != nil && app.Version() != version {
+				version = app.Version()
+				screen.ShowRequests(requestsTab(app))
 			}
 		case r := <-project:
 			if r.crash != "" {

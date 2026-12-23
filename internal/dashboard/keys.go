@@ -19,8 +19,10 @@ const (
 	KeyEnter
 	KeyBack
 	KeyTab
+	KeyTabBack
 	KeyFirstTab
 	KeySecondTab
+	KeyThirdTab
 	KeyReload
 	KeyQuit
 )
@@ -29,14 +31,14 @@ const esc = 0x1b
 
 var plainKeys = map[rune]Key{
 	'k': KeyUp, 'K': KeyUp, 'j': KeyDown, 'J': KeyDown, ' ': KeyPageDown, 'g': KeyHome, 'G': KeyEnd,
-	'\r': KeyEnter, '\n': KeyEnter, '\t': KeyTab, '1': KeyFirstTab, '2': KeySecondTab,
+	'\r': KeyEnter, '\n': KeyEnter, '\t': KeyTab, '1': KeyFirstTab, '2': KeySecondTab, '3': KeyThirdTab,
 	'r': KeyReload, 'R': KeyReload, 'q': KeyQuit, 'Q': KeyQuit,
 	0x03: KeyQuit, // Ctrl+C, which is an ordinary key while the dashboard is open
 }
 
 // escapeKeys are the keys that a terminal sends as Esc, "[" or "O", and this.
 var escapeKeys = map[string]Key{
-	"A": KeyUp, "B": KeyDown, "5~": KeyPageUp, "6~": KeyPageDown, "Z": KeyTab,
+	"A": KeyUp, "B": KeyDown, "5~": KeyPageUp, "6~": KeyPageDown, "Z": KeyTabBack,
 	"H": KeyHome, "1~": KeyHome, "7~": KeyHome, "F": KeyEnd, "4~": KeyEnd, "8~": KeyEnd,
 }
 

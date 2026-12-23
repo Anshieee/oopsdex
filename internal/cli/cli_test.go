@@ -180,6 +180,10 @@ func TestMistakes(t *testing.T) {
 		{[]string{"dashboard", "no-such-folder"}, "no folder called"},
 		{[]string{"dashboard", ".", "."}, "dashboard reads one folder"},
 		{[]string{"dashboard", "--json"}, "unknown option"},
+		{[]string{"dashboard", "--app"}, "the port of your app"},
+		{[]string{"dashboard", "--app", "https://shop.com"}, "the port of your app"},
+		{[]string{"dashboard", "--app=70000"}, "the port of your app"},
+		{[]string{"dashboard", "--app", "http://localhost:8000/"}, "needs a terminal window"},
 		{[]string{"dashboard"}, `needs a terminal window, and this isn't one. For files, pipes and CI, use "oopsdex explain <file>" and "oopsdex check [folder]"`},
 	} {
 		code, out, errOut := oopsdex("", tt.args...)

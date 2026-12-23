@@ -51,6 +51,7 @@ oopsdex watch                                # the outside addresses in this fol
 oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
 
 oopsdex dashboard                            # errors and security problems, in one screen
+oopsdex dashboard --app 8000                 # also the requests to your app on this port
 
 oopsdex list                                 # everything in the handbook
 oopsdex list laravel                         # only one stack
@@ -225,6 +226,30 @@ project folder and in folders called `log` or `logs` (like Laravel's `storage/lo
 plus `npm-debug.log` and `yarn-error.log`. It never changes your files and works offline.
 Of a very large log, it reads the last 20 MB; `oopsdex explain` reads all of it.
 
+### The requests to your app
+
+Start your app as usual. Then give the dashboard its port, the number at the end of its
+address:
+
+```
+oopsdex dashboard --app 8000
+```
+
+It shows you a second address for your app, like `http://localhost:18000`. Use your app
+there, and each request appears in the dashboard. Enter shows what was sent and what the
+app answered, laid out to be read:
+
+![A login request that failed. The password is hidden](docs/requests.png)
+
+- **It works with every framework,** and you don't change anything in your app.
+- **Secrets are hidden:** what looks like a password, token or cookie. Oopsdex can't know
+  every secret, and names or emails stay visible. Look before you share your screen.
+- **Nothing is saved.** The newest 200 requests stay in memory until you quit.
+- **Only your own computer can open it.** It is for development, not for live websites.
+
+Scripts, styles and images are left out unless they fail. Requests that a page sends
+straight to another address, like an API on another port, don't appear.
+
 ## Skills for Claude Code
 
 If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
@@ -283,14 +308,14 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex check`: 27 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
 - [x] `oopsdex watch`: the outside addresses in your code, and the ones that your app
   contacts while it runs
-- [x] `oopsdex dashboard`: errors and security problems in one terminal screen
+- [x] `oopsdex dashboard`: errors, security problems and the requests to your app in one
+  terminal screen, with secrets hidden
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Go, and Rust, which prove the handbook with real errors and real attacks
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 
 **Next, in this order**
 
-- [ ] The requests and responses of your app in the dashboard, with secrets hidden
 - [ ] A website with one page per error
 
 **Later:** translations, hiding secrets when you share a log, and integrations with

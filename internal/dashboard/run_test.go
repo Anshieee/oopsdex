@@ -17,7 +17,7 @@ import (
 func TestKeyReader(t *testing.T) {
 	var k keyReader
 	got := k.read([]byte("jk\x1b[A\x1bOB\x1b[5~\x1b[Z\r\t12rq\x03x\x1b[1;5C支"))
-	want := []Key{KeyDown, KeyUp, KeyUp, KeyDown, KeyPageUp, KeyTab, KeyEnter, KeyTab, KeyFirstTab, KeySecondTab, KeyReload, KeyQuit, KeyQuit}
+	want := []Key{KeyDown, KeyUp, KeyUp, KeyDown, KeyPageUp, KeyTabBack, KeyEnter, KeyTab, KeyFirstTab, KeySecondTab, KeyReload, KeyQuit, KeyQuit}
 	if !slices.Equal(got, want) || k.waiting() {
 		t.Errorf("got %v, want %v", got, want)
 	}
@@ -120,7 +120,7 @@ func TestRunEnds(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m, signals := newMemory(), make(chan os.Signal, 1)
 			done := make(chan error)
-			go func() { done <- m.run(empty, signals, true) }()
+			go func() { done <- m.run(empty, nil, signals, true) }()
 			m.waitFor(t, "shop")
 			tt.end(m, signals)
 			err := <-done
@@ -141,7 +141,7 @@ func TestRunPanic(t *testing.T) {
 		}
 		m.checkRestored(t)
 	}()
-	m.run(func() Data { panic("broken handbook") }, nil, true)
+	m.run(func() Data { panic("broken handbook") }, nil, nil, true)
 }
 
 func TestRunReloadAndResize(t *testing.T) {
@@ -151,7 +151,7 @@ func TestRunReloadAndResize(t *testing.T) {
 		done <- m.run(func() Data {
 			reads++ // never runs twice at the same time
 			return Data{Name: strings.Repeat("again ", reads)}
-		}, nil, true)
+		}, nil, nil, true)
 	}()
 	m.waitFor(t, "again")
 	io.WriteString(m.keys, "r")
@@ -173,7 +173,7 @@ func TestRunNeedsTerminal(t *testing.T) {
 	}
 	defer file.Close()
 	for _, out := range []io.Writer{&bytes.Buffer{}, file} {
-		if err := Run(strings.NewReader("q"), out, ".", nil, nil); !errors.Is(err, ErrNoTerminal) {
+		if err := Run(strings.NewReader("q"), out, ".", 0, nil, nil); !errors.Is(err, ErrNoTerminal) {
 			t.Errorf("got %v", err)
 		}
 	}

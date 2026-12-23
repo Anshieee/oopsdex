@@ -1,10 +1,12 @@
-// Package dashboard shows a project's errors and possible security problems in
-// one terminal screen.
+// Package dashboard shows a project's errors and possible security problems, and
+// the requests to its app, in one terminal screen.
 //
 // Screen holds the state and draws it as text, without knowing about a
 // terminal, so tests can press keys and read the result. Run connects it to a
 // real terminal.
 package dashboard
+
+import "slices"
 
 // Action is what the program must do after a key.
 type Action int
@@ -21,7 +23,8 @@ type Screen struct {
 	color         bool
 	data          *Data // nil until the project was read once
 	reading       bool
-	tabs          [2]view
+	requests      Tab
+	tabs          [3]view
 	active        int
 }
 
@@ -35,7 +38,7 @@ type view struct {
 
 // NewScreen returns a dashboard that waits for its data.
 func NewScreen(columns, rows int, color bool) *Screen {
-	return &Screen{columns: columns, rows: rows, color: color, reading: true}
+	return &Screen{columns: columns, rows: rows, color: color, reading: true, requests: noApp}
 }
 
 // Resize changes the size of the window.
@@ -44,39 +47,60 @@ func (s *Screen) Resize(columns, rows int) {
 	s.showSelected()
 }
 
-// Show replaces the data. If the open item doesn't exist anymore, the list
-// comes back.
+// Show replaces what is known about the project.
 func (s *Screen) Show(data Data) {
-	old := s.data
+	old := Data{}
+	if s.data != nil {
+		old = *s.data
+	}
 	s.data, s.reading = &data, false
-	for i := range s.tabs {
-		v := &s.tabs[i]
-		id := ""
-		if old != nil {
-			if items := old.tab(i).items; v.selected < len(items) {
-				id = items[v.selected].id
-			}
-		}
-		kept := false
-		items := data.tab(i).items
-		for n := range items {
-			if items[n].id == id {
-				v.selected, kept = n, true
-			}
-		}
-		if !kept {
-			v.open = false
-			v.selected = max(0, min(v.selected, len(items)-1))
-		}
+	s.tabs[errorsPage].keep(old.Errors.items, data.Errors.items)
+	s.tabs[securityPage].keep(old.Security.items, data.Security.items)
+	s.showSelected()
+}
+
+// ShowRequests replaces the list of requests.
+func (s *Screen) ShowRequests(tab Tab) {
+	old := s.requests.items
+	s.requests = tab
+	// At the top of the list, the newest request stays selected.
+	if v := &s.tabs[requestsPage]; v.selected > 0 || v.open {
+		v.keep(old, tab.items)
 	}
 	s.showSelected()
 }
 
-func (d *Data) tab(i int) *Tab {
-	if i == 0 {
-		return &d.Errors
+// keep stays with the same item in a new list. If the open one doesn't exist
+// anymore, the list comes back.
+func (v *view) keep(old, items []item) {
+	if v.selected < len(old) {
+		id := old[v.selected].id
+		if n := slices.IndexFunc(items, func(it item) bool { return it.id == id }); n >= 0 {
+			v.selected = n
+			return
+		}
 	}
-	return &d.Security
+	v.open = false
+	v.selected = max(0, min(v.selected, len(items)-1))
+}
+
+const (
+	errorsPage = iota
+	securityPage
+	requestsPage
+)
+
+// tab returns what a tab shows, or nil while the project is read for the first time.
+func (s *Screen) tab(i int) *Tab {
+	switch {
+	case i == requestsPage:
+		return &s.requests
+	case s.data == nil:
+		return nil
+	case i == errorsPage:
+		return &s.data.Errors
+	}
+	return &s.data.Security
 }
 
 // Press handles one key.
@@ -92,15 +116,19 @@ func (s *Screen) Press(key Key) Action {
 		s.reading = true
 		return Reload
 	case KeyTab:
-		s.active = 1 - s.active
+		s.active = (s.active + 1) % len(s.tabs)
+	case KeyTabBack:
+		s.active = (s.active + len(s.tabs) - 1) % len(s.tabs)
 	case KeyFirstTab:
-		s.active = 0
+		s.active = errorsPage
 	case KeySecondTab:
-		s.active = 1
+		s.active = securityPage
+	case KeyThirdTab:
+		s.active = requestsPage
 	case KeyBack:
 		v.open = false
 	case KeyEnter:
-		if s.data != nil && !v.open && len(s.data.tab(s.active).items) > 0 {
+		if tab := s.tab(s.active); tab != nil && !v.open && len(tab.items) > 0 {
 			v.open, v.openTop = true, 0
 		}
 	default:

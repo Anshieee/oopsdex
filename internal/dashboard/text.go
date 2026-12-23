@@ -17,6 +17,7 @@ const (
 	accent       // what is selected
 	red          // the mark of an error
 	yellow       // the mark of a possible security problem
+	green        // the mark of a request that worked
 	tabOpen
 )
 
