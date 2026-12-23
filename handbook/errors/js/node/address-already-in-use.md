@@ -16,3 +16,7 @@ app that is still open. The number at the end of the error is the port.
    - macOS and Linux: `kill PID`
    - Windows: `taskkill /PID PID /F`
 3. Or use another port. Many apps read it from `PORT`: `PORT=3001 npm start`
+
+Express 5 gives this error to the function in `app.listen` instead of stopping. The
+app then seems to start, but closes at once. Show the error:
+`app.listen(port, (error) => { if (error) throw error; })`

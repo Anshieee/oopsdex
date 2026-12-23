@@ -1,0 +1,43 @@
+name: Labs
+
+# Proves the handbook on real apps with the newest versions (see labs/README.md).
+# It isn't required for merging: a new framework version can break it at any time.
+on:
+  pull_request:
+    paths: ["labs/**", ".github/workflows/labs.yml"]
+  schedule:
+    - cron: "17 5 * * 1" # every Monday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: labs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [laravel, node, django, go, rust]
+    name: ${{ matrix.lab }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Prove the handbook
+        run: labs/run.sh --save ${{ matrix.lab }}
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ matrix.lab }}
+          path: labs/evidence/

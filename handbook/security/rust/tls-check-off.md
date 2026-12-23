@@ -7,7 +7,7 @@ unsafe:
   - '.tls_danger_accept_invalid_certs(true)'
   - 'builder.danger_accept_invalid_hostnames(true);'
 safe:
-  - '.add_root_certificate(company_certificate)'
+  - '.tls_certs_only([company_certificate])'
   - '.danger_accept_invalid_certs(false)'
 links: https://docs.rs/reqwest/latest/reqwest/struct.ClientBuilder.html
 ---
@@ -20,4 +20,5 @@ including passwords.
 ## Fix
 1. Remove the setting. If the certificate is out of date, renew it.
 2. If the other server uses your company's own certificate, trust only that one:
-   `.add_root_certificate(Certificate::from_pem(&pem)?)`
+   `.tls_certs_only([Certificate::from_pem(&pem)?])` (reqwest 0.13 and newer).
+   `.add_root_certificate(...)` still trusts all the usual ones as well.

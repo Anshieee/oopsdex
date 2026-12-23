@@ -18,6 +18,7 @@ read something  →  check it against the handbook  →  report what was found
 | `handbook/security/` | One file per security check |
 | `skills/` | Instructions that let Claude Code use Oopsdex, one job per skill |
 | `.claude-plugin/` | Lets people install the skills from this repo |
+| `labs/` | Test apps that prove the handbook, and the evidence |
 | `main.go` | Starts the program and builds the handbook into it |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
@@ -69,26 +70,25 @@ works for every framework.
 `plugin.json` has no `version` on purpose. Claude Code then treats every commit on
 `main` as a new version, so people get new handbook entries when the plugin updates.
 
+## How the labs work
+
+[`labs/`](../labs) has one small app per framework. It installs the newest official
+version; we don't fork or copy frameworks. `labs/run.sh` causes each error on purpose,
+checks that Oopsdex recognizes it, applies the fix from the handbook and checks that the
+error is gone. For a security check it attacks the app before and after the fix. The
+commands, output and versions are saved in `labs/evidence/`.
+
+They run on GitHub when a pull request changes them, and every Monday with the newest
+versions, because messages change: older npm versions wrote `npm ERR!`, newer ones write
+`npm error`. They aren't required for merging, so a new framework version can't block a
+pull request that has nothing to do with it.
+
+A framework is called **supported** once its lab passes. New entries don't need a case,
+but they stay marked as "not tested yet" until they have one.
+
 ## What comes next
 
 These parts don't exist yet. They are written down so that new work fits them.
-
-### Test apps: `labs/`
-
-A small real app for each framework. It installs the official version; we don't
-fork or copy frameworks. For each handbook entry, a test:
-
-1. breaks the app on purpose,
-2. checks that the real error appears and that Oopsdex finds the right entry,
-3. applies the fix and checks that the error is gone,
-4. saves the evidence: the code, the output and the framework's version.
-
-They will also run every week, because messages change: older npm versions wrote
-`npm ERR!`, newer ones write `npm error`. An entry that can't be tested this way,
-like Docker Hub's limit, is marked as based on the official docs.
-
-A framework is called **supported** once its test app passes. The first five:
-Laravel (PHP), Node.js and React, Django (Python), Go, and Rust.
 
 ### Dashboard: `oopsdex dashboard`
 

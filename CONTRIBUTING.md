@@ -166,6 +166,7 @@ follow and what is planned.
 
 - Fix a bug or pick an issue labeled `good first issue` or `help wanted`.
 - Improve detection (new manifest files, fewer false positives).
+- Prove a handbook entry on a real app: add a case to the [labs](labs/README.md).
 - Improve a [skill](skills), or add one. Each skill does one job. Try it with a real
   Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
   you asked and what happened.

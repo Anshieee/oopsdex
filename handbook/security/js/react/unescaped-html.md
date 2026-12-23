@@ -24,3 +24,5 @@ browsers. This is called cross-site scripting (XSS).
 1. Print it as text: `<div>{comment.body}</div>`. React escapes it for you.
 2. If it must be HTML, clean it first, for example with DOMPurify:
    `__html: DOMPurify.sanitize(comment.body)`
+   DOMPurify needs a browser. If React also renders on the server, use the
+   `isomorphic-dompurify` package.

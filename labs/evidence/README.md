@@ -1,0 +1,62 @@
+# What is proven
+
+Each evidence page shows the commands, the real output and the versions of a test on a
+real app. "Not tested yet" means that the entry comes from experience or the official
+docs. This file is written by `labs/index.sh`.
+
+## Errors
+
+| | Entry | Problem |
+| --- | --- | --- |
+| Not tested yet | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
+| Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
+| ✓ [Evidence](go/missing-go-sum-entry.md) | go/missing-go-sum-entry | go.sum doesn't list a package you use |
+| ✓ [Evidence](js/node/address-already-in-use.md) | js/node/address-already-in-use | The port is already used by another program |
+| ✓ [Evidence](js/node/cannot-find-module.md) | js/node/cannot-find-module | Node.js can't find a package or file |
+| ✓ [Evidence](js/node/heap-out-of-memory.md) | js/node/heap-out-of-memory | Node.js ran out of memory |
+| ✓ [Evidence](js/node/openssl-unsupported.md) | js/node/openssl-unsupported | An old build tool doesn't work with this Node.js version |
+| ✓ [Evidence](js/npm/ci-needs-lock-file.md) | js/npm/ci-needs-lock-file | npm ci needs a package-lock.json |
+| ✓ [Evidence](js/npm/eresolve.md) | js/npm/eresolve | npm packages need different versions of the same package |
+| ✓ [Evidence](php/allowed-memory-size-exhausted.md) | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
+| ✓ [Evidence](php/composer/requirements-could-not-be-resolved.md) | php/composer/requirements-could-not-be-resolved | Composer can't find versions that work together |
+| ✓ [Evidence](php/could-not-find-driver.md) | php/could-not-find-driver | PHP is missing the database extension |
+| ✓ [Evidence](php/laravel/mass-assignment.md) | php/laravel/mass-assignment | Laravel blocked filling a model field |
+| ✓ [Evidence](php/laravel/missing-app-key.md) | php/laravel/missing-app-key | Laravel has no application key |
+| ✓ [Evidence](php/laravel/route-not-defined.md) | php/laravel/route-not-defined | A named route doesn't exist |
+| ✓ [Evidence](php/laravel/sqlstate-1045-access-denied.md) | php/laravel/sqlstate-1045-access-denied | The database rejected the username or password |
+| ✓ [Evidence](php/laravel/sqlstate-2002-connection-refused.md) | php/laravel/sqlstate-2002-connection-refused | Laravel can't reach the database server |
+| ✓ [Evidence](php/laravel/storage-not-writable.md) | php/laravel/storage-not-writable | Laravel isn't allowed to write its log file |
+| ✓ [Evidence](php/laravel/target-class-does-not-exist.md) | php/laravel/target-class-does-not-exist | Laravel can't find a class it needs to create |
+| ✓ [Evidence](php/laravel/vite-manifest-not-found.md) | php/laravel/vite-manifest-not-found | Laravel can't find the built CSS and JavaScript |
+| ✓ [Evidence](python/externally-managed-environment.md) | python/externally-managed-environment | pip may not change the system's Python |
+| ✓ [Evidence](python/module-not-found.md) | python/module-not-found | Python can't find a package |
+
+## Security checks
+
+| | Check | Problem |
+| --- | --- | --- |
+| ✓ [Evidence](security/go/file-path-from-request.md) | go/file-path-from-request | A visitor may be able to choose which file Go opens |
+| ✓ [Evidence](security/go/shell-command.md) | go/shell-command | A Go variable is put into a shell command |
+| ✓ [Evidence](security/go/sql-injection.md) | go/sql-injection | A Go variable is put directly into an SQL query |
+| ✓ [Evidence](security/go/tls-check-off.md) | go/tls-check-off | Go doesn't check who it is talking to |
+| ✓ [Evidence](security/go/unescaped-output.md) | go/unescaped-output | Go prints a variable as HTML without escaping it |
+| ✓ [Evidence](security/js/node/eval.md) | js/node/eval | Text is run as JavaScript code |
+| ✓ [Evidence](security/js/node/shell-command.md) | js/node/shell-command | A JavaScript variable is put into a system command |
+| ✓ [Evidence](security/js/node/sql-injection.md) | js/node/sql-injection | A JavaScript variable is put directly into an SQL query |
+| ✓ [Evidence](security/js/node/tls-check-off.md) | js/node/tls-check-off | Node.js doesn't check who it is talking to |
+| ✓ [Evidence](security/js/react/unescaped-html.md) | js/react/unescaped-html | A React component prints HTML without escaping it |
+| ✓ [Evidence](security/php/laravel/debug-mode-on.md) | php/laravel/debug-mode-on | Laravel's debug mode is switched on in the code |
+| ✓ [Evidence](security/php/laravel/mass-assignment.md) | php/laravel/mass-assignment | Visitors may be able to set every field of a model |
+| ✓ [Evidence](security/php/laravel/unescaped-output.md) | php/laravel/unescaped-output | A Blade page prints a variable without escaping it |
+| ✓ [Evidence](security/php/shell-command.md) | php/shell-command | A PHP variable is put into a system command |
+| ✓ [Evidence](security/php/sql-injection.md) | php/sql-injection | A variable is put directly into an SQL query |
+| ✓ [Evidence](security/python/django/csrf-exempt.md) | python/django/csrf-exempt | A Django view accepts forms sent from other websites |
+| ✓ [Evidence](security/python/django/debug-mode-on.md) | python/django/debug-mode-on | Django's debug mode is switched on in the code |
+| ✓ [Evidence](security/python/shell-command.md) | python/shell-command | A Python variable is put into a system command |
+| ✓ [Evidence](security/python/sql-injection.md) | python/sql-injection | A Python variable is put directly into an SQL query |
+| ✓ [Evidence](security/python/unescaped-output.md) | python/unescaped-output | A Python page prints a variable without escaping it |
+| ✓ [Evidence](security/rust/cors-allows-every-website.md) | rust/cors-allows-every-website | Every website may use this Rust API from a browser |
+| ✓ [Evidence](security/rust/shell-command.md) | rust/shell-command | Rust runs a command through a shell |
+| ✓ [Evidence](security/rust/sql-injection.md) | rust/sql-injection | A Rust variable is put directly into an SQL query |
+| ✓ [Evidence](security/rust/tls-check-off.md) | rust/tls-check-off | Rust doesn't check who it is talking to |
+| ✓ [Evidence](security/rust/unchecked-access.md) | rust/unchecked-access | Rust code skips a safety check |

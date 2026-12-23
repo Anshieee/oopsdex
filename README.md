@@ -171,7 +171,9 @@ it? Add an entry so the next developer doesn't lose the same hours. Laravel
 developers cover Laravel, Django developers cover Django, and translators can
 make the explanations readable in other languages.
 
-Every entry is reviewed before it's merged, so the handbook stays accurate.
+Every entry is reviewed before it's merged. Many are also proven: we cause the error in
+a real app, apply the fix and check that the error is gone. For security checks, we attack
+the app before and after the fix. **[See the evidence](labs/evidence/README.md).**
 
 ## Roadmap
 
@@ -180,13 +182,12 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
 - [x] `oopsdex check`: 25 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
+- [x] [Test apps](labs) for Laravel, Node.js and React, Django, Go, and Rust, which prove the handbook with real errors and real attacks
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 
 **Next, in this order**
 
-- [ ] A real test app for each framework, which proves that every error and fix is
-  true: Laravel, Node.js and React, Django, Go, and Rust
 - [ ] `oopsdex dashboard`: errors and security problems in one terminal screen
 - [ ] `oopsdex watch`: shows your app's requests and responses while you develop,
   and marks unknown destinations

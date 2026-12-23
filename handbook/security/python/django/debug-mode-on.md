@@ -21,5 +21,7 @@ online by mistake.
 ## Fix
 1. Make "off" the default, and switch it on only on your own computer:
    `DEBUG = os.environ.get("DJANGO_DEBUG") == "1"`
+   Add `import os` at the top of the file if it isn't there.
 2. Set `ALLOWED_HOSTS` too. Django needs it when debug mode is off.
-3. Before going online, run `python manage.py check --deploy`
+3. Before going online, run `python manage.py check --deploy`. It lists other
+   settings to change.
