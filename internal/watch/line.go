@@ -196,6 +196,9 @@ func looksLikeHost(s string) bool {
 // isLink reports whether an address after this text is a link that a visitor
 // clicks. The app doesn't open it. <link href=…> does load something.
 func (r *lineReader) isLink(before string) bool {
+	if before == "" || !strings.ContainsRune("\"'`{(=<", rune(before[len(before)-1])) {
+		return false
+	}
 	near := before[max(0, len(before)-200):] // enough, and fast on very long lines
 	if path.Ext(r.file) == ".py" && strings.HasSuffix(near, "<") {
 		return true // the way to write a link in a description

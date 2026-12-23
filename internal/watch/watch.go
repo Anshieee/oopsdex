@@ -1,4 +1,5 @@
-// Package watch shows which outside addresses a project talks to.
+// Package watch shows which outside addresses a project talks to: the ones in its
+// code (Project), and the ones that it contacts while it runs (Command).
 package watch
 
 import (
@@ -27,6 +28,10 @@ type Address struct {
 	Service *handbook.Service // nil if the handbook doesn't have it
 	Reason  string            // why somebody should look at it, or empty
 	Places  []Place
+
+	// Only for an app that runs.
+	Connections int
+	Reached     bool // at least one of them worked
 }
 
 // Place is a line of code. The text isn't kept: it can contain passwords.
@@ -78,14 +83,18 @@ func Project(root string, services []handbook.Service) (Report, error) {
 	}
 	report.Code = code
 	report.Built = slices.Compact(report.Built)
+	sortAddresses(report.Addresses)
+	return report, nil
+}
+
+func sortAddresses(list []Address) {
 	order := []Group{Suspect, Unknown, Known}
-	slices.SortFunc(report.Addresses, func(a, b Address) int {
+	slices.SortFunc(list, func(a, b Address) int {
 		return cmp.Or(
 			cmp.Compare(slices.Index(order, a.Group), slices.Index(order, b.Group)),
 			strings.Compare(a.Name, b.Name),
 		)
 	})
-	return report, nil
 }
 
 // Languages is the code that reads knows. It also knows files with settings.

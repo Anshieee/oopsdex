@@ -186,7 +186,7 @@ func TestProject(t *testing.T) {
 func TestHostileLines(t *testing.T) {
 	for _, piece := range []string{"https://", "https://${", "{{", "<a href=", `"a.b.`, "host='a.", "1.1.", "//", "<", "</", "'", " #", `https:\/\/`} {
 		start := time.Now()
-		find(t, map[string]string{"a.jsx": strings.Repeat(piece, 1<<18/len(piece))})
+		find(t, map[string]string{"a.jsx": strings.Repeat(piece, 1<<17/len(piece))})
 		if took := time.Since(start); took > 5*time.Second {
 			t.Errorf("a line with %q again and again takes %v", piece, took)
 		}

@@ -10,9 +10,23 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
-// judge decides what to say about an address. It returns false for one that
-// isn't outside, like localhost.
+// judge decides what to say about an address in the code. It returns false for one
+// that isn't outside, like localhost, or that is only an example.
 func judge(f found, services []handbook.Service) (Address, bool) {
+	if isExample(f.host) {
+		return Address{}, false
+	}
+	a, ok := judgeLive(f, services)
+	if a.Reason == plainReason {
+		a.Reason = "http:// isn't encrypted. If the app opens it, others on the way can read and change the data."
+	}
+	return a, ok
+}
+
+const plainReason = "http:// isn't encrypted, so others on the way can read and change the data."
+
+// judgeLive is the same for an address that the app really contacted.
+func judgeLive(f found, services []handbook.Service) (Address, bool) {
 	a := Address{Name: f.host, Group: Unknown}
 	ip, err := netip.ParseAddr(f.host)
 	isIP := err == nil
@@ -41,7 +55,7 @@ func judge(f found, services []handbook.Service) (Address, bool) {
 	case f.disguise != "":
 		a.Reason = "It is written so that it looks like " + f.disguise + ", but the data goes to " + f.host + "."
 	case f.plain:
-		a.Reason = "http:// isn't encrypted. If the app opens it, others on the way can read and change the data."
+		a.Reason = plainReason
 	case a.Service != nil && a.Service.Shared:
 		a.Group = Unknown // the company is known, but not who has this address
 	}
@@ -74,22 +88,22 @@ func isOutside(ip netip.Addr) bool {
 // madeUp finds names that people replace with their own, like "yourdomain.com".
 var madeUp = regexp.MustCompile(`(^|\.)(your|my)-?(domain|site|website|company|shop|app|server|host)\.|\.tld$`)
 
-// isOutsideName leaves out this computer, the local network and names that are
-// reserved for examples.
+func isExample(host string) bool {
+	return madeUp.MatchString(host) || endsWith(host, "test", "example", "invalid", "example.com", "example.org", "example.net")
+}
+
+// endsWith reports whether a host is one of these names, or below it.
+func endsWith(host string, names ...string) bool {
+	return slices.ContainsFunc(names, func(name string) bool { return strings.HasSuffix("."+host, "."+name) })
+}
+
+// isOutsideName leaves out this computer and the local network.
 func isOutsideName(host string) bool {
 	if !strings.Contains(host, ".") {
 		return isNumber(host) // otherwise a name like "redis" in Docker
 	}
-	for _, end := range []string{
-		"localhost", "local", "internal", "lan", "test", "example", "invalid", "home.arpa",
-		"example.com", "example.org", "example.net",
-		"lvh.me", "localtest.me", // these always lead to this computer
-	} {
-		if strings.HasSuffix("."+host, "."+end) {
-			return false
-		}
-	}
-	return !madeUp.MatchString(host)
+	// The last two always lead to this computer.
+	return !endsWith(host, "localhost", "local", "internal", "lan", "home.arpa", "lvh.me", "localtest.me")
 }
 
 // isNumber reports whether a host is a whole IP address in one number, like

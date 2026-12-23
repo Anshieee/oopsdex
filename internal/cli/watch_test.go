@@ -66,3 +66,27 @@ func TestShowService(t *testing.T) {
 		t.Errorf("list services:\n%s", out)
 	}
 }
+
+func TestWatchCommand(t *testing.T) {
+	// "go" is there on every system that runs the tests, and has its own --help.
+	code, out, errOut := oopsdex("", "watch", "--", "go", "version", "--help")
+	if code == exitOK || !strings.Contains(errOut, "usage: go version") || !strings.Contains(errOut, "contacted 0 outside addresses") {
+		t.Errorf("exit code %d\n%s\n%s", code, out, errOut)
+	}
+	code, out, errOut = oopsdex("", "watch", "--", "go", "version")
+	if code != exitOK || !strings.HasPrefix(out, "go version") || strings.Contains(out, "oopsdex:") || !strings.Contains(errOut, "can be incomplete") {
+		t.Errorf("exit code %d\n%s\n%s", code, out, errOut)
+	}
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--"}, "write the command"},
+		{[]string{".", "--", "go"}, `before "--"`},
+		{[]string{"--", "oopsdex-no-such-program"}, "can't start"},
+	} {
+		if code, _, errOut := oopsdex("", append([]string{"watch"}, tt.args...)...); code != exitFailure || !strings.Contains(errOut, tt.want) {
+			t.Errorf("watch %v: exit code %d, %q", tt.args, code, errOut)
+		}
+	}
+}

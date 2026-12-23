@@ -1,8 +1,8 @@
-<img src="docs/logo.svg" alt="" width="110" align="right">
+<p align="center"><img src="docs/logo.svg" alt="" width="120"></p>
 
-# Oopsdex
+<h1 align="center">Oopsdex</h1>
 
-**Find out what is wrong with your app, why, and how to fix it.**
+<p align="center"><b>Find out what is wrong with your app, why, and how to fix it.</b></p>
 
 Oopsdex is a handbook of problems written by developers, for every stack:
 Laravel, Django, Node, Docker, Go, Rust… Point it at a log or paste an error, and
@@ -48,6 +48,7 @@ oopsdex check                                # possible security problems in thi
 oopsdex check path/to/project                # or in another one
 
 oopsdex watch                                # the outside addresses in this folder's code
+oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
 
 oopsdex dashboard                            # errors and security problems, in one screen
 
@@ -171,6 +172,44 @@ only the name of the computer, never the whole address, because that can contain
 address that the app puts together while it runs, or one that somebody hides on purpose. If
 an address is fine, add `oopsdex:ignore` and the reason in a comment.
 
+### While your app runs
+
+Put `--` and the command that starts your app after it. Then use your app, and stop it as
+usual, for example with Ctrl+C:
+
+```
+$ oopsdex watch -- npm run dev
+
+oopsdex: ✅ api.stripe.com  (Stripe: payments)
+oopsdex: ❔ stats.some-company.com
+^C
+oopsdex: the app contacted 2 outside addresses.
+
+❔ Do you know these?
+   stats.some-company.com
+     4 connections
+     Not found in your code. An installed package or a tool can be the reason.
+
+✅ Known
+   api.stripe.com  (Stripe: payments)
+     1 connection
+     src/payment.js:20
+```
+
+This also shows what **installed packages** contact. It works by giving your app a proxy on
+your own computer. It sees which computer the app talks to, but not the content, because
+that is encrypted. Nothing is saved or sent to us.
+
+| Works | Doesn't use the proxy, so it isn't shown |
+| --- | --- |
+| Node.js 22.21, 24 or newer: `fetch`, `http`, `https` | Older versions of Node.js |
+| PHP: Laravel's `Http`, Guzzle, `curl` | PHP: `file_get_contents` |
+| Python: `requests`, `httpx`, `urllib` | Python: `aiohttp` |
+| Go: `net/http`. Rust: `reqwest` | Databases, Java, and what the browser itself loads |
+
+Harmful code can avoid the proxy on purpose. So an empty list doesn't prove that an app is
+safe.
+
 The known services are small files in [`handbook/services/`](handbook/services).
 [Add one that you use](CONTRIBUTING.md#adding-a-service): it takes five minutes.
 
@@ -242,7 +281,8 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
 - [x] `oopsdex check`: 27 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
-- [x] `oopsdex watch`: the outside addresses in your code
+- [x] `oopsdex watch`: the outside addresses in your code, and the ones that your app
+  contacts while it runs
 - [x] `oopsdex dashboard`: errors and security problems in one terminal screen
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Go, and Rust, which prove the handbook with real errors and real attacks
 - [x] Four skills for Claude Code
@@ -250,8 +290,6 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 **Next, in this order**
 
-- [ ] `oopsdex watch -- <command>`: starts your app and shows the addresses that it and its
-  packages really contact
 - [ ] The requests and responses of your app in the dashboard, with secrets hidden
 - [ ] A website with one page per error
 

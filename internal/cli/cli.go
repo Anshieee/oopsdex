@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -31,6 +32,7 @@ Usage:
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex check [folder]           find possible security problems in your code
   oopsdex watch [folder]           list the outside addresses in your code
+  oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
@@ -48,6 +50,7 @@ Exit codes:
   explain   0 = explained, 1 = no known error found
   check     0 = nothing found, 1 = possible problems found
   watch     0 = fine, 1 = there is an address that you should look at
+            with a command: the exit code of the command, if it fails
   scan      0 = fine, 1 = a service is down
   all       2 = something went wrong
 `
@@ -81,7 +84,11 @@ func (a App) Run(args []string) int {
 		return exitOK
 	}
 	cmd, args := args[0], args[1:]
-	if slices.Contains(args, "--help") || slices.Contains(args, "-h") {
+	own := args // without the command after "watch --", which can have its own --help
+	if i := slices.Index(args, "--"); cmd == "watch" && i >= 0 {
+		own = args[:i]
+	}
+	if slices.Contains(own, "--help") || slices.Contains(own, "-h") {
 		cmd = "help"
 	}
 
@@ -114,7 +121,7 @@ func (a App) Run(args []string) int {
 		case "check":
 			code, err = runCheck(args, checks, stdout)
 		case "watch":
-			code, err = runWatch(args, services, stdout)
+			code, err = runWatch(args, services, stdin, stdout, stderr)
 		case "dashboard":
 			code, err = runDashboard(args, entries, checks, stdin, stdout)
 		case "list":
@@ -297,7 +304,13 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	return code, nil
 }
 
-func runWatch(args []string, services []handbook.Service, stdout io.Writer) (int, error) {
+func runWatch(args []string, services []handbook.Service, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	if i := slices.Index(args, "--"); i >= 0 {
+		if i > 0 {
+			return 0, errors.New(`before "--" there can't be anything. Go to the folder of the app, then use: oopsdex watch -- <command>`)
+		}
+		return runWatchCommand(args[1:], services, stdin, stdout, stderr)
+	}
 	folder, asJSON, err := folderAndJSON("watch", args)
 	if err != nil {
 		return 0, err
@@ -318,6 +331,30 @@ func runWatch(args []string, services []handbook.Service, stdout io.Writer) (int
 	}
 	printWatch(stdout, report)
 	return code, nil
+}
+
+func runWatchCommand(args []string, services []handbook.Service, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	if len(args) == 0 {
+		return 0, errors.New(`write the command that starts your app after "--", like: oopsdex watch -- npm run dev`)
+	}
+	cmd := exec.Command(args[0], args[1:]...)
+	if cmd.Err != nil {
+		return 0, fmt.Errorf("can't start %q: %w", args[0], cmd.Err)
+	}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
+	fmt.Fprintf(stderr, "oopsdex: watching %q. Stop it as usual, for example with Ctrl+C, to see the result.\n", strings.Join(args, " "))
+	live, err := watch.Command(cmd, ".", services, func(a watch.Address) { printContact(stderr, a) })
+	if err != nil {
+		return 0, err
+	}
+	printLive(stderr, live) // the output of the app itself stays clean
+	switch {
+	case live.ExitCode != 0 && !live.Stopped:
+		return max(live.ExitCode, 1), nil // -1 if a signal ended it
+	case len(live.Addresses) > 0 && live.Addresses[0].Group == watch.Suspect:
+		return exitProblem, nil
+	}
+	return exitOK, nil
 }
 
 // projectFolder returns the folder that a command must read: the one the user

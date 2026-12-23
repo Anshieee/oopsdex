@@ -18,22 +18,7 @@ func printWatch(w io.Writer, r watch.Report) {
 	fmt.Fprintf(w, "Read %s and found %s.\n", plural(r.Files, "file"), count(len(r.Addresses), "outside address", "outside addresses"))
 	fmt.Fprintln(w, "Tests, documentation, installed packages and links to click are left out.")
 
-	group := func(g watch.Group, title string) {
-		first := true
-		for _, a := range r.Addresses {
-			if a.Group != g {
-				continue
-			}
-			if first {
-				fmt.Fprintf(w, "\n%s\n", title)
-				first = false
-			}
-			printAddress(w, a)
-		}
-	}
-	group(watch.Suspect, "⚠️  Look at these")
-	group(watch.Unknown, "❔ Do you know these?")
-	group(watch.Known, "✅ Known")
+	printGroups(w, r.Addresses, func(a watch.Address) { printPlaces(w, a.Places) })
 
 	fmt.Fprintln(w)
 	if len(r.Unread) > 0 {
@@ -50,25 +35,82 @@ func printWatch(w io.Writer, r watch.Report) {
 	}
 }
 
-func printAddress(w io.Writer, a watch.Address) {
-	fmt.Fprintf(w, "   %s", a.Name)
-	if a.Service != nil {
-		fmt.Fprintf(w, "  (%s: %s)", a.Service.Title, a.Service.About)
+var groups = []struct {
+	group       watch.Group
+	icon, title string
+}{
+	{watch.Suspect, "⚠️ ", "Look at these"},
+	{watch.Unknown, "❔", "Do you know these?"},
+	{watch.Known, "✅", "Known"},
+}
+
+// printGroups prints the addresses under a title for each group. details prints what
+// comes after the name and the reason.
+func printGroups(w io.Writer, addresses []watch.Address, details func(watch.Address)) {
+	for _, g := range groups {
+		first := true
+		for _, a := range addresses {
+			if a.Group != g.group {
+				continue
+			}
+			if first {
+				fmt.Fprintf(w, "\n%s %s\n", g.icon, g.title)
+				first = false
+			}
+			fmt.Fprintf(w, "   %s%s\n", printable(a.Name), serviceOf(a))
+			if a.Reason != "" {
+				fmt.Fprintf(w, "     %s\n", a.Reason)
+			} else if a.Service != nil && a.Service.Shared {
+				fmt.Fprintln(w, "     Anybody can get an address or an account there. Check that this one is yours.")
+			}
+			details(a)
+		}
 	}
-	fmt.Fprintln(w)
-	if a.Reason != "" {
-		fmt.Fprintf(w, "     %s\n", a.Reason)
-	} else if a.Service != nil && a.Service.Shared {
-		fmt.Fprintln(w, "     Anybody can get an address or an account there. Check that this one is yours.")
+}
+
+func serviceOf(a watch.Address) string {
+	if a.Service == nil {
+		return ""
 	}
-	const most = 3 // places for one address; --json has all
-	for i, p := range a.Places {
+	return fmt.Sprintf("  (%s: %s)", a.Service.Title, a.Service.About)
+}
+
+func printPlaces(w io.Writer, places []watch.Place) {
+	const most = 3 // --json has all
+	for i, p := range places {
 		if i == most {
-			fmt.Fprintf(w, "     … and %s (--json shows all)\n", plural(len(a.Places)-i, "more place"))
+			fmt.Fprintf(w, "     … and %s\n", plural(len(places)-i, "more place"))
 			break
 		}
 		fmt.Fprintf(w, "     %s:%d\n", printable(p.File), p.Line)
 	}
+}
+
+// printContact tells about a new address while the app runs.
+func printContact(w io.Writer, a watch.Address) {
+	for _, g := range groups {
+		if a.Group == g.group {
+			fmt.Fprintf(w, "oopsdex: %s %s%s\n", g.icon, printable(a.Name), serviceOf(a))
+		}
+	}
+}
+
+func printLive(w io.Writer, live watch.Live) {
+	fmt.Fprintf(w, "\noopsdex: the app contacted %s.\n", count(len(live.Addresses), "outside address", "outside addresses"))
+	printGroups(w, live.Addresses, func(a watch.Address) {
+		times := plural(a.Connections, "connection")
+		if !a.Reached {
+			times += ", but it couldn't be reached"
+		}
+		fmt.Fprintf(w, "     %s\n", times)
+		if len(a.Places) > 0 {
+			printPlaces(w, a.Places)
+		} else if live.CodeRead {
+			fmt.Fprintln(w, "     Not found in your code. An installed package or a tool can be the reason.")
+		}
+	})
+	fmt.Fprintln(w, "\nOopsdex sees only requests that use the proxy settings it gives to the app. Some")
+	fmt.Fprintln(w, "tools ignore them, and harmful code can avoid them. So this list can be incomplete.")
 }
 
 func count(n int, one, many string) string {

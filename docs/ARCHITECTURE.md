@@ -54,7 +54,7 @@ project → logs
 2. **Adding a framework means adding files.** If it needs a change in the
    program, the program is missing something general.
 3. **What Oopsdex reads stays on the user's computer.** `explain`, `check`
-   and `watch` never use the network. A command that needs it says so in its help.
+   and `watch` never use the network. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help.
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
    that an app is secure.
 5. **No empty folders.** A folder is added together with the first thing in it.
@@ -71,7 +71,7 @@ projects, because false alarms make people stop reading.
 
 ## How `oopsdex watch` works
 
-It reads the same files as `check`, plus settings like `.env`. The package has three parts:
+It reads the same files as `check`, plus settings like `.env`:
 
 - `line.go` finds the addresses in one line of code.
 - `judge.go` decides what to say about an address: look at it, unknown or known.
@@ -80,6 +80,17 @@ It reads the same files as `check`, plus settings like `.env`. The package has t
 Two rules keep it honest. If it isn't sure whether something is an address, it shows it:
 one too many is better than a hidden one. And it keeps only the host name and the place,
 never the line, because an address can contain a password.
+
+With a command (`oopsdex watch -- npm run dev`), it starts the app and watches it:
+
+- `live.go` starts the app with settings like `HTTPS_PROXY`, collects what it contacts and
+  looks up each address in the code. One that isn't there often comes from a package.
+- `proxy.go` passes the requests on. It listens only on this computer, and it uses the proxy
+  of the computer itself if there is one.
+
+Encrypted requests stay encrypted. To read them, people would have to trust a certificate
+of ours, and a mistake there could make their computer less safe. The app's own output and
+exit code stay as they are; Oopsdex writes to the error output.
 
 ## How `oopsdex dashboard` works
 
@@ -136,13 +147,8 @@ example gives the same result in JavaScript, so the answers can't drift apart.
 
 These parts don't exist yet. They are written down so that new work fits them.
 
-### Live requests: `oopsdex watch`
+### The requests and responses of an app
 
-`oopsdex watch -- <command>` will start an app with a small proxy next to it, so it shows
-which addresses the app and its packages really contact. It sees the name of the other
-computer, not the content, because that is encrypted, and we don't break the encryption.
-Some requests don't use a proxy, so it can't show all of them.
-
-After that, the dashboard will show the requests that a browser sends to the app, and the
+The dashboard will show the requests that a browser sends to the app, and the
 responses. They contain passwords and personal data, so secrets are hidden, nothing is
 saved to disk, and only the last 200 stay in memory.
