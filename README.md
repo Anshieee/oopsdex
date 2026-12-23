@@ -313,7 +313,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
   contacts while it runs
 - [x] `oopsdex dashboard`: errors, security problems and the requests to your app in one
   terminal screen, with secrets hidden
-- [x] [Test apps](labs) for Laravel, Node.js and React, Django, Go, and Rust, which prove the handbook with real errors and real attacks
+- [x] [Test apps](labs) for Laravel, Node.js and React, Django, Flask, Go, Rust, and Git, which prove the handbook with real errors and real attacks
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check

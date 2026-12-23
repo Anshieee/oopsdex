@@ -19,7 +19,7 @@ comes too late. The message says where: `output started at /app/config.php:12`
    ```
 2. If it's line 1, delete everything before `<?php`, also empty lines. If you see
    nothing there, save the file as "UTF-8" and not as "UTF-8 with BOM".
-3. If it's the last line of a file with only PHP code, delete the `?>` at the end and
+3. If it's the end of a file with only PHP code, delete the `?>` at the end and
    the empty lines after it. PHP doesn't need it.
 4. If PHP printed a warning there, fix that problem first.
 

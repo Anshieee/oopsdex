@@ -10,16 +10,20 @@ docs. This file is written by `labs/index.sh`.
 | --- | --- | --- |
 | Not tested yet | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
 | Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
+| ✓ [Evidence](git/divergent-branches.md) | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
 | ✓ [Evidence](go/missing-go-sum-entry.md) | go/missing-go-sum-entry | go.sum doesn't list a package you use |
+| ✓ [Evidence](js/cannot-read-properties-of-undefined.md) | js/cannot-read-properties-of-undefined | JavaScript code uses a value that isn't there |
 | ✓ [Evidence](js/node/address-already-in-use.md) | js/node/address-already-in-use | The port is already used by another program |
 | ✓ [Evidence](js/node/cannot-find-module.md) | js/node/cannot-find-module | Node.js can't find a package or file |
 | ✓ [Evidence](js/node/heap-out-of-memory.md) | js/node/heap-out-of-memory | Node.js ran out of memory |
+| ✓ [Evidence](js/node/import-outside-module.md) | js/node/import-outside-module | A file uses import, but Node.js doesn't read it as a module |
 | ✓ [Evidence](js/node/openssl-unsupported.md) | js/node/openssl-unsupported | An old build tool doesn't work with this Node.js version |
 | ✓ [Evidence](js/npm/ci-needs-lock-file.md) | js/npm/ci-needs-lock-file | npm ci needs a package-lock.json |
 | ✓ [Evidence](js/npm/eresolve.md) | js/npm/eresolve | npm packages need different versions of the same package |
 | ✓ [Evidence](php/allowed-memory-size-exhausted.md) | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
 | ✓ [Evidence](php/composer/requirements-could-not-be-resolved.md) | php/composer/requirements-could-not-be-resolved | Composer can't find versions that work together |
 | ✓ [Evidence](php/could-not-find-driver.md) | php/could-not-find-driver | PHP is missing the database extension |
+| ✓ [Evidence](php/headers-already-sent.md) | php/headers-already-sent | PHP printed something before it sent the headers |
 | ✓ [Evidence](php/laravel/mass-assignment.md) | php/laravel/mass-assignment | Laravel blocked filling a model field |
 | ✓ [Evidence](php/laravel/missing-app-key.md) | php/laravel/missing-app-key | Laravel has no application key |
 | ✓ [Evidence](php/laravel/route-not-defined.md) | php/laravel/route-not-defined | A named route doesn't exist |
@@ -50,11 +54,14 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](security/php/laravel/unescaped-output.md) | php/laravel/unescaped-output | A Blade page prints a variable without escaping it |
 | ✓ [Evidence](security/php/shell-command.md) | php/shell-command | A PHP variable is put into a system command |
 | ✓ [Evidence](security/php/sql-injection.md) | php/sql-injection | A variable is put directly into an SQL query |
+| ✓ [Evidence](security/php/unescaped-output.md) | php/unescaped-output | A PHP page prints a visitor's input without escaping it |
 | ✓ [Evidence](security/python/django/csrf-exempt.md) | python/django/csrf-exempt | A Django view accepts forms sent from other websites |
 | ✓ [Evidence](security/python/django/debug-mode-on.md) | python/django/debug-mode-on | Django's debug mode is switched on in the code |
+| ✓ [Evidence](security/python/flask-debug-mode-on.md) | python/flask-debug-mode-on | Flask's debug mode is switched on in the code |
 | ✓ [Evidence](security/python/shell-command.md) | python/shell-command | A Python variable is put into a system command |
 | ✓ [Evidence](security/python/sql-injection.md) | python/sql-injection | A Python variable is put directly into an SQL query |
 | ✓ [Evidence](security/python/unescaped-output.md) | python/unescaped-output | A Python page prints a variable without escaping it |
+| ✓ [Evidence](security/python/unsafe-yaml-load.md) | python/unsafe-yaml-load | Python loads YAML in a way that can run code |
 | ✓ [Evidence](security/rust/cors-allows-every-website.md) | rust/cors-allows-every-website | Every website may use this Rust API from a browser |
 | ✓ [Evidence](security/rust/shell-command.md) | rust/shell-command | Rust runs a command through a shell |
 | ✓ [Evidence](security/rust/sql-injection.md) | rust/sql-injection | A Rust variable is put directly into an SQL query |
