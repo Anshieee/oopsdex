@@ -28,6 +28,10 @@ type Finding struct {
 type Report struct {
 	Findings []Finding // in the order they first appear
 	Unknown  []Unknown // only filled when there are no findings
+
+	// Similar are entries with the same words, the best first. This is a guess, so never
+	// show it as the answer. Only filled when there are no findings.
+	Similar []*handbook.Entry
 }
 
 // Unknown is a line that looks like an error but isn't in the handbook.
@@ -38,8 +42,18 @@ type Unknown struct {
 
 // Log looks for every handbook entry in a log.
 func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
+	report, lines, err := read(r, entries)
+	if err == nil && len(report.Findings) == 0 {
+		report.Similar = similar(lines, entries)
+	}
+	return report, err
+}
+
+// read also returns the text of the unknown lines, which is longer than what is shown.
+func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
 	found := map[*handbook.Entry]*Finding{}
 	var unknown []Unknown
+	var lines []string
 
 	err := logs.EachLine(r, func(number int, line []byte) {
 		known := false
@@ -63,21 +77,23 @@ func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
 			f.Count++
 		}
 		if !known && len(found) == 0 && len(unknown) < maxUnknown && looksLikeError(line) {
-			text := logs.Excerpt(bytes.TrimSpace(line))
+			line = bytes.TrimSpace(line)
+			text := logs.Excerpt(line)
 			for _, u := range unknown {
 				if u.Text == text {
 					return
 				}
 			}
 			unknown = append(unknown, Unknown{Text: text, Line: number})
+			lines = append(lines, string(line[:min(len(line), maxLine)]))
 		}
 	})
 	if err != nil {
-		return Report{}, err
+		return Report{}, nil, err
 	}
 
 	if len(found) == 0 {
-		return Report{Unknown: unknown}, nil
+		return Report{Unknown: unknown}, lines, nil
 	}
 	report := Report{}
 	for _, f := range found {
@@ -90,7 +106,7 @@ func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
 		}
 		return a.Entry.ID < b.Entry.ID
 	})
-	return report, nil
+	return report, nil, nil
 }
 
 var errorWords = [][]byte{

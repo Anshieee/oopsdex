@@ -30,7 +30,7 @@ const usage = `Oopsdex tells you what is wrong with your app, why, and how to fi
 
 Usage:
   oopsdex explain <file>...        explain the errors in one or more logs
-  oopsdex explain "<error text>"   explain an error you paste in quotes
+  oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex check [folder]           find possible security problems in your code
   oopsdex watch [folder]           list the outside addresses in your code
@@ -230,7 +230,7 @@ func runExplain(args []string, entries []handbook.Entry, ageHint string, stdin i
 	}
 	printReports(stdout, sources)
 	unknown := slices.ContainsFunc(sources, func(s source) bool {
-		return len(s.report.Findings) == 0 && len(s.report.Unknown) > 0
+		return len(s.report.Findings) == 0 && len(s.report.Unknown)+len(s.report.Similar) > 0
 	})
 	if unknown && ageHint != "" {
 		fmt.Fprintf(stdout, "\n%s A newer version may know this error: oopsdex update\n", ageHint)
@@ -259,7 +259,7 @@ func explainInput(in string, only bool, entries []handbook.Entry, stdin io.Reade
 	f, err := os.Open(in)
 	if err != nil {
 		if only && strings.ContainsFunc(in, unicode.IsSpace) {
-			report, err := explain.Log(strings.NewReader(in), entries)
+			report, err := explain.Text(in, entries)
 			return source{report: report}, err
 		}
 		if errors.Is(err, os.ErrNotExist) {

@@ -49,6 +49,7 @@ command for your computer.
 oopsdex explain storage/logs/laravel.log     # a log file
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
+oopsdex explain "circular import"            # or search with a few words
 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
@@ -67,7 +68,7 @@ oopsdex update                               # is there a newer version? (needs 
 ```
 
 For scripts and CI, add `--json` to `explain`, `check` or `watch`. `explain` exits with 0 if
-it knows the error and 1 if not. `check` exits with 0 if it found nothing and 1 if
+it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
 it found possible problems. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
 
@@ -112,6 +113,8 @@ $ oopsdex explain storage/logs/laravel.log
 - **Reads huge log files** without loading them into memory, and shows an error
   that repeats 1,000 times only once.
 - **Explains each error:** what it means, why it happens and how to fix it.
+- **Finds similar errors** if the message is a bit different or has a typing mistake. It
+  always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
   `explain` works offline. Your logs never leave your machine.
 

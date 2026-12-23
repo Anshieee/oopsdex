@@ -154,6 +154,23 @@ pull request that has nothing to do with it.
 A framework is called **supported** once its lab passes. New entries don't need a case,
 but they stay marked as "not tested yet" until they have one.
 
+## How similar errors are found
+
+First, `explain` tries the patterns of the handbook. A match is a sure answer. If there is
+none, it looks for entries that use the same words, like a search engine:
+
+- A word that few entries have, like `circular`, counts more than one that many have.
+- A word in the pattern counts more than one in the explanation.
+- One wrong letter in a word is fine.
+
+This is only a guess. So we always say "looks similar", and `--json` leaves it out. In a log,
+only lines that look like an error are searched, because healthy lines use the same words.
+
+`similar.go` does this in the program, and `bot/search.js` does the same for the bot and the
+website. The searches in [`searches.json`](../internal/explain/testdata/searches.json) test
+how good it is, and that both find the same. If a search doesn't find what it should, add
+it there.
+
 ## How the Discord bot works
 
 [`bot/`](../bot) answers commands like `/explain` in our Discord server. Discord sends
@@ -163,9 +180,3 @@ programs. So there is no server that has to stay on, and nothing that people pas
 It is written in JavaScript, because Go programs are too large for the free plan. Both
 use the same handbook: `go run ./bot` turns it into JSON. The tests check that every
 example gives the same result in JavaScript, so the answers can't drift apart.
-
-If no pattern matches, the bot and the website look for entries that use the same words, like
-a search engine. This is only a guess, so they always say "looks similar" and never present
-it as the answer. The searches in
-[`searches.json`](../internal/explain/testdata/searches.json) test how good it is. If a search
-doesn't find what it should, add it there.

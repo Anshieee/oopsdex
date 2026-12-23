@@ -15,6 +15,9 @@ Use the first way that works:
 3. Search `${CLAUDE_PLUGIN_ROOT}/handbook/errors/` for the fixed part of the message
    (no paths, numbers or names), and read the file that matches.
 
+If it says "looks similar", that is only a guess: read the entry with `oopsdex show <id>`
+and check that it is really the same error.
+
 Don't install Oopsdex without asking. Don't read a large log as a whole: use the
 commands above, or only the lines around the error.
 

@@ -234,6 +234,9 @@ func TestEmptyStates(t *testing.T) {
 	s = open(t, 90, 30, map[string]string{"logs/app.log": "ok\nFATAL: flux capacitor\n"})
 	wantText(t, s, "No known errors found", "logs/app.log:2\n      FATAL: flux capacitor", handbook.NewEntryURL)
 
+	s = open(t, 90, 30, map[string]string{"logs/app.log": "ok\nError: listen EADDRINUSE :::3000\n"})
+	wantText(t, s, "No known errors found", "Looks similar to: The port is already used", "oopsdex show js/node/address-already-in-use")
+
 	s = open(t, 90, 30, map[string]string{"logs/app.log": "FATAL: flux capacitor\n", "a.log": "npm error code ERESOLVE\n"})
 	wantText(t, s, "Another log has errors", "logs/app.log")
 }

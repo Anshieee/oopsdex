@@ -37,16 +37,31 @@ func printReport(w io.Writer, r explain.Report) {
 		return
 	}
 
-	if len(r.Unknown) == 0 {
+	switch {
+	case len(r.Unknown)+len(r.Similar) == 0:
 		fmt.Fprintln(w, "No errors found.")
 		return
+	case len(r.Unknown) == 0:
+		fmt.Fprintln(w, "No known error found.")
+	case len(r.Similar) > 0:
+		fmt.Fprintln(w, "No known error found. These lines look like errors:")
+	default:
+		fmt.Fprintln(w, "No known error found. These lines look like errors, but they aren't in the handbook yet:")
 	}
-	fmt.Fprintln(w, "No known error found. These lines look like errors, but they aren't in the handbook yet:")
 	fmt.Fprintln(w)
 	for _, u := range r.Unknown {
 		fmt.Fprintf(w, "   line %s: %s\n", thousands(u.Line), u.Text)
 	}
-	fmt.Fprintf(w, "\nSolved it? Help the next developer by adding it: %s\n", handbook.NewEntryURL)
+	if len(r.Similar) > 0 {
+		if len(r.Unknown) > 0 {
+			fmt.Fprintln(w)
+		}
+		fmt.Fprintln(w, "This looks similar, but it can be something else:")
+		for _, e := range r.Similar {
+			fmt.Fprintf(w, "\n   %s\n   oopsdex show %s\n", e.Title, e.ID)
+		}
+	}
+	fmt.Fprintf(w, "\nSolved a new one? Help the next developer by adding it: %s\n", handbook.NewEntryURL)
 	fmt.Fprintln(w, "(Remove passwords, keys and personal data before you share an error.)")
 }
 

@@ -62,6 +62,7 @@ export function explain(text, errors) {
 
 // Finds errors that look similar, for text that no pattern matches. It works like a search
 // engine: a word that few entries have, like "circular", says more than one that many have.
+// internal/explain/similar.go does the same in Go. If you change one, change both.
 
 // Words that say nothing about an error, because they are everywhere.
 const COMMON = new Set(("a an the of to in on is are was be by for with and or not it this that from at as has have " +
@@ -114,8 +115,8 @@ function similarTo(errors) {
   // similar returns up to three entries, the best one first.
   return function similar(text) {
     const all = lines(text).filter((line) => line.trim() !== "");
-    const pieces = all.filter(looksLikeError).slice(0, 5);
-    if (all.length <= 5) pieces.push(all.join(" ")); // people also search with a few words
+    const pieces = [...new Set(all.filter(looksLikeError).map((line) => line.trim()))].slice(0, 3);
+    if (all.length <= 5) pieces.push(all.map((line) => line.trim()).join(" ")); // people also search with a few words
     const best = new Map();
     for (const piece of pieces) {
       const words = [...wordsOf(piece)].slice(0, MAX_WORDS).map((word) =>

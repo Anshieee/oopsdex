@@ -135,6 +135,21 @@ func TestExplainNothingKnown(t *testing.T) {
 	}
 }
 
+func TestExplainSimilar(t *testing.T) {
+	code, out, _ := oopsdex("", "explain", "circular import")
+	if code != exitNothing || !strings.Contains(out, "looks similar") || !strings.Contains(out, "oopsdex show python/circular-import") {
+		t.Errorf("a few words: exit code %d, want %d\n%s", code, exitNothing, out)
+	}
+	code, out, _ = oopsdex("ok\nError: listen EADDRINUSE :::3000\n", "explain")
+	if code != exitNothing || !strings.Contains(out, "line 2") || !strings.Contains(out, "oopsdex show js/node/address-already-in-use") {
+		t.Errorf("a line in a log: exit code %d, want %d\n%s", code, exitNothing, out)
+	}
+	// Scripts and CI must be able to trust the JSON, so it has no guesses.
+	if _, out, _ = oopsdex("", "explain", "--json", "circular import"); strings.TrimSpace(out) != "[]" {
+		t.Errorf("as JSON: got %s, want []", out)
+	}
+}
+
 func TestExplainVeryLongLine(t *testing.T) {
 	msg := "Error: Cannot find module 'x' "
 	line := msg + strings.Repeat("y", 2*logs.MaxPiece) + msg

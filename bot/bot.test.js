@@ -64,6 +64,15 @@ test("finds errors that are written differently", () => {
   assert.equal(similar("Vite manifset not found")[0].id, "errors/php/laravel/vite-manifest-not-found", "a typing mistake");
 });
 
+test("finds the same similar errors as the program", () => {
+  const all = Object.entries(handbook.similar);
+  assert.ok(all.length >= searches.find.length);
+  for (const [search, want] of all) {
+    const found = explain(search, errors).findings.length > 0 ? [] : similar(search);
+    assert.deepEqual(found.map((entry) => entry.id), want, search);
+  }
+});
+
 test("rarely guesses when it doesn't know an error", () => {
   const unknown = searches.unknown.filter((line) => explain(line, errors).findings.length === 0);
   const guesses = unknown.filter((line) => similar(line).length > 0);

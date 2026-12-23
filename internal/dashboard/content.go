@@ -160,7 +160,7 @@ func errorsTab(r explain.ProjectReport) Tab {
 		tab.notes = []block{{heading, "No errors found"}}
 	case len(tab.items) == 0:
 		tab.notes = []block{{heading, "No known errors found"},
-			{paragraphs, "These lines look like errors, but they aren't in the handbook yet:"}, {gap, ""}}
+			{paragraphs, "These lines look like errors:"}, {gap, ""}}
 		for _, l := range strange {
 			for _, u := range l.Report.Unknown {
 				name := fmt.Sprintf("%s:%d", l.File, u.Line)
@@ -169,9 +169,12 @@ func errorsTab(r explain.ProjectReport) Tab {
 				}
 				tab.notes = append(tab.notes, block{place, name}, block{literal, u.Text})
 			}
+			for _, e := range l.Report.Similar {
+				tab.notes = append(tab.notes, block{paragraphs, "Looks similar to: " + e.Title}, block{place, "oopsdex show " + e.ID})
+			}
 		}
 		tab.notes = append(tab.notes, block{gap, ""},
-			block{paragraphs, "Solved one? Help the next developer by adding it. Remove passwords, keys and personal data first:"},
+			block{paragraphs, "Solved a new one? Help the next developer by adding it. Remove passwords, keys and personal data first:"},
 			block{place, handbook.NewEntryURL})
 	}
 
