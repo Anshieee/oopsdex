@@ -17,12 +17,16 @@ func TestBuiltInHandbook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checks, err := handbook.LoadChecks(os.DirFS("."))
+	if err != nil {
+		t.Fatal(err)
+	}
 	var out bytes.Buffer
 	app := cli.App{Handbook: handbookFiles, Stdout: &out, Stderr: &out}
 	if code := app.Run([]string{"list"}); code != 0 {
 		t.Fatalf("exit code %d: %s", code, out.String())
 	}
-	if n := strings.Count(out.String(), "\n"); n != len(onDisk) {
-		t.Errorf("the program has %d entries, handbook/errors has %d", n, len(onDisk))
+	if n := strings.Count(out.String(), "\n"); n != len(onDisk)+len(checks) {
+		t.Errorf("the program has %d entries, handbook/ has %d", n, len(onDisk)+len(checks))
 	}
 }

@@ -10,21 +10,25 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/outage"
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
-const usage = `Oopsdex explains error messages: what they mean and how to fix them.
+const usage = `Oopsdex tells you what is wrong with your app, why, and how to fix it.
 
 Usage:
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste in quotes
   <command> 2>&1 | oopsdex explain explain what a command prints
-  oopsdex list [stack]             list the errors in the handbook
+  oopsdex check [folder]           find possible security problems in your code
+  oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
 
 Outage check (needs internet):
@@ -33,16 +37,20 @@ Outage check (needs internet):
   oopsdex serve [folder]           the same as a dashboard at http://localhost:8080
 
 Options:
-  --json                           print the result of explain as JSON
+  --json                           print the result of explain or check as JSON
   --version, --help
 
-Exit codes: 0 = explained, 1 = no known error found (for scan: a service is
-down), 2 = something went wrong.
+Exit codes:
+  explain   0 = explained, 1 = no known error found
+  check     0 = nothing found, 1 = possible problems found
+  scan      0 = fine, 1 = a service is down
+  all       2 = something went wrong
 `
 
 const (
 	exitOK      = 0
-	exitNothing = 1 // no known error, or for scan: a service is down
+	exitNothing = 1 // explain found no known error
+	exitProblem = 1 // check found a possible problem, or scan a service that is down
 	exitFailure = 2
 )
 
@@ -78,8 +86,12 @@ func (a App) Run(args []string) int {
 		fmt.Fprintln(stdout, "oopsdex", versionString(a.Version))
 		return exitOK
 
-	case "explain", "list", "show":
+	case "explain", "check", "list", "show":
 		entries, err := handbook.LoadErrors(a.Handbook)
+		if err != nil {
+			return fail(err)
+		}
+		checks, err := handbook.LoadChecks(a.Handbook)
 		if err != nil {
 			return fail(err)
 		}
@@ -87,10 +99,12 @@ func (a App) Run(args []string) int {
 		switch cmd {
 		case "explain":
 			code, err = runExplain(args, entries, stdin, stdout, stderr)
+		case "check":
+			code, err = runCheck(args, checks, stdout)
 		case "list":
-			code, err = runList(args, entries, stdout)
+			code, err = runList(args, entries, checks, stdout)
 		case "show":
-			code, err = runShow(args, entries, stdout)
+			code, err = runShow(args, entries, checks, stdout)
 		}
 		if err != nil {
 			return fail(err)
@@ -120,7 +134,7 @@ func (a App) Run(args []string) int {
 		}
 		fmt.Fprintln(stdout, "\nStatus:")
 		if outage.Print(stdout, outage.Check(found)) {
-			return exitNothing // lets scripts and CI notice a real outage
+			return exitProblem // lets scripts and CI notice a real outage
 		}
 		return exitOK
 
@@ -221,37 +235,117 @@ func isTerminal(f *os.File) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
-func runList(args []string, entries []handbook.Entry, stdout io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, error) {
+	asJSON := false
+	var folders []string
+	for _, a := range args {
+		switch {
+		case a == "--json":
+			asJSON = true
+		case strings.HasPrefix(a, "-"):
+			return 0, fmt.Errorf("unknown option %s", a)
+		default:
+			folders = append(folders, a)
+		}
+	}
+	if len(folders) > 1 {
+		return 0, errors.New("check reads one folder at a time")
+	}
+	folder := "."
+	if len(folders) == 1 {
+		folder = folders[0]
+	}
+	info, err := os.Stat(folder)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, fmt.Errorf("there is no folder called %q", folder)
+	}
+	if err != nil {
+		return 0, err
+	}
+	if !info.IsDir() {
+		return 0, fmt.Errorf("%s is a file. Give the folder of a project", folder)
+	}
+
+	if real, err := filepath.EvalSymlinks(folder); err == nil {
+		folder = real // a link to a folder isn't followed otherwise
+	}
+
+	report, err := check.Project(folder, checks)
+	if err != nil {
+		return 0, err
+	}
+	if report.Files == 0 {
+		// Not "nothing found": in CI, a wrong folder must not look like success.
+		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows PHP, JavaScript, TypeScript, Python, Go and Rust", folder)
+	}
+	code := exitOK
+	if len(report.Findings) > 0 {
+		code = exitProblem
+	}
+	if asJSON {
+		return code, printCheckJSON(stdout, report)
+	}
+	frameworks, err := project.Frameworks(folder)
+	if err != nil {
+		return 0, err
+	}
+	printCheck(stdout, report, frameworks)
+	return code, nil
+}
+
+func runList(args []string, entries []handbook.Entry, checks []handbook.Check, stdout io.Writer) (int, error) {
 	prefix := ""
 	if len(args) > 0 {
 		prefix = strings.Trim(args[0], "/")
 	}
 	count := 0
-	for _, e := range entries {
-		if prefix == "" || strings.Contains("/"+e.ID+"/", "/"+prefix+"/") {
-			fmt.Fprintf(stdout, "%-48s %s\n", e.ID, e.Title)
+	list := func(id, title string) {
+		if prefix == "" || strings.Contains("/"+id+"/", "/"+prefix+"/") {
+			fmt.Fprintf(stdout, "%-48s %s\n", id, title)
 			count++
 		}
 	}
+	for _, e := range entries {
+		list(e.ID, e.Title)
+	}
+	for _, c := range checks {
+		list(c.ID, c.Title)
+	}
 	if count == 0 {
-		return exitNothing, fmt.Errorf("the handbook has no errors for %q yet", prefix)
+		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", prefix)
 	}
 	return exitOK, nil
 }
 
-func runShow(args []string, entries []handbook.Entry, stdout io.Writer) (int, error) {
+func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, stdout io.Writer) (int, error) {
 	if len(args) != 1 {
-		return 0, errors.New(`give one entry ID. "oopsdex list" shows them all`)
+		return 0, errors.New(`give one ID. "oopsdex list" shows them all`)
 	}
-	id := strings.TrimSuffix(args[0], ".md")
-	for i := range entries {
-		// The last part is enough: "missing-app-key".
-		if e := &entries[i]; e.ID == id || strings.HasSuffix(e.ID, "/"+id) {
-			printEntry(stdout, e)
-			return exitOK, nil
+	want := strings.TrimSuffix(args[0], ".md")
+	// The last part is enough, like "missing-app-key", if only one ID ends with it.
+	var ids []string
+	var show func()
+	add := func(id string, print func()) {
+		if id == want {
+			ids, show = []string{id}, print
+		} else if strings.HasSuffix(id, "/"+want) && !slices.Contains(ids, want) {
+			ids, show = append(ids, id), print
 		}
 	}
-	return 0, fmt.Errorf(`there is no entry %q. "oopsdex list" shows them all`, id)
+	for i := range entries {
+		add(entries[i].ID, func() { printEntry(stdout, &entries[i]) })
+	}
+	for i := range checks {
+		add(checks[i].ID, func() { printCheckEntry(stdout, &checks[i]) })
+	}
+	switch len(ids) {
+	case 0:
+		return 0, fmt.Errorf(`there is no entry %q. "oopsdex list" shows them all`, want)
+	case 1:
+		show()
+		return exitOK, nil
+	}
+	return 0, fmt.Errorf("%q can mean several entries. Give the whole ID:\n  %s", want, strings.Join(ids, "\n  "))
 }
 
 func versionString(version string) string {

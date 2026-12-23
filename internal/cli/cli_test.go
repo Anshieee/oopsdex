@@ -139,15 +139,15 @@ func TestExplainVeryLongLine(t *testing.T) {
 	msg := "Error: Cannot find module 'x' "
 	line := msg + strings.Repeat("y", 2*logs.MaxPiece) + msg
 	got := explainJSON(t, line)
-	if len(got) != 1 || got[0].Count != 1 || len([]rune(got[0].Text)) != explain.MaxExcerpt+1 {
+	if len(got) != 1 || got[0].Count != 1 || len([]rune(got[0].Text)) != logs.MaxExcerpt+1 {
 		t.Errorf("one line should count once and be shortened, got %+v", got)
 	}
 }
 
 func TestListAndShow(t *testing.T) {
 	_, out, _ := oopsdex("", "list")
-	if n := strings.Count(out, "\n"); n != len(entries(t)) {
-		t.Errorf("list printed %d lines", n)
+	if n := strings.Count(out, "\n"); n <= len(entries(t)) {
+		t.Errorf("list printed %d lines, want errors and security checks", n)
 	}
 	for _, stack := range []string{"laravel", "php/laravel", "php"} {
 		if _, out, _ = oopsdex("", "list", stack); !strings.Contains(out, "missing-app-key") || strings.Contains(out, "eresolve") {
@@ -174,7 +174,7 @@ func TestMistakes(t *testing.T) {
 		{[]string{"explain", "a b", "c d"}, "no file called"},
 		{[]string{"explain", "testdata"}, "is a folder"},
 		{[]string{"explain", "--jsn"}, "unknown option"},
-		{[]string{"show"}, "give one entry ID"},
+		{[]string{"show"}, "give one ID"},
 		{[]string{"show", "nope"}, "no entry"},
 		{[]string{"scan", "no-such-folder"}, "no-such-folder"},
 	} {

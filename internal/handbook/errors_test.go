@@ -8,7 +8,7 @@ import (
 	"testing/fstest"
 )
 
-func load(t testing.TB) []Entry {
+func loadAll(t testing.TB) []Entry {
 	t.Helper()
 	entries, err := LoadErrors(os.DirFS("../.."))
 	if err != nil {
@@ -22,7 +22,7 @@ var validEntryID = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0
 // TestHandbook checks every file in handbook/errors/, so contributors learn about a
 // mistake from CI, with a message that says what to change.
 func TestHandbook(t *testing.T) {
-	entries := load(t)
+	entries := loadAll(t)
 	if len(entries) == 0 {
 		t.Fatal("the handbook is empty")
 	}
@@ -76,7 +76,7 @@ func TestTemplateIsValid(t *testing.T) {
 	if _, err := Parse("template", string(data)); err != nil {
 		t.Errorf("handbook/errors/_template.md: %v", err)
 	}
-	for _, e := range load(t) {
+	for _, e := range loadAll(t) {
 		if strings.Contains(e.ID, "_template") {
 			t.Error("the template must not be part of the handbook")
 		}
@@ -135,7 +135,7 @@ func TestParseEntryMistakes(t *testing.T) {
 		{"quote not doubled", `it''s broken: 42`, `it's broken: 42`, "twice"},
 		{"bad expression", "totally broken", "totally (broken", "not a valid regular expression"},
 		{"too general", "totally broken", `.*err.*`, "too general"},
-		{"alternatives", "totally broken", `this one|that one`, "too general"},
+		{"short alternative", "totally broken", `totally broken|bad`, "too general"},
 		{"http link", "https://example", "http://example", "https://"},
 		{"no cause", "Because.", "", `"## Cause" section is missing`},
 		{"no fix", "## Fix", "## Fixes", "unknown section"},

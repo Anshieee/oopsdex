@@ -67,13 +67,17 @@ func printEntry(w io.Writer, e *handbook.Entry) {
 }
 
 func printBody(w io.Writer, e *handbook.Entry) {
-	fmt.Fprintln(w, "   Cause:")
-	printIndented(w, e.Cause)
+	printSections(w, "Cause", e.Cause, e.Fix, e.Links)
+}
+
+func printSections(w io.Writer, name, text, fix string, links []string) {
+	fmt.Fprintf(w, "   %s:\n", name)
+	printIndented(w, text)
 	fmt.Fprintln(w, "\n   Fix:")
-	printIndented(w, e.Fix)
-	if len(e.Links) > 0 {
+	printIndented(w, fix)
+	if len(links) > 0 {
 		fmt.Fprintln(w, "\n   More:")
-		printIndented(w, strings.Join(e.Links, "\n"))
+		printIndented(w, strings.Join(links, "\n"))
 	}
 }
 

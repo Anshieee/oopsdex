@@ -4,11 +4,11 @@
 
 Oopsdex is a handbook of problems written by developers, for every stack:
 Laravel, Django, Node, Docker, Go, Rust… Point it at a log or paste an error, and
-get the cause and the fix. Checks for security problems in your code are
-[next](#roadmap).
+get the cause and the fix. Point it at your project, and it shows possible
+security problems in the code.
 
-> 🚧 **Early stage.** `oopsdex explain` works, and the handbook is small but
-> growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
+> 🚧 **Early stage.** `oopsdex explain` and `oopsdex check` work, and the handbook
+> is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
 ## Install
 
@@ -40,13 +40,17 @@ oopsdex explain storage/logs/laravel.log     # a log file
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 
-oopsdex list                                 # every error in the handbook
+oopsdex check                                # possible security problems in this folder
+oopsdex check path/to/project                # or in another one
+
+oopsdex list                                 # everything in the handbook
 oopsdex list laravel                         # only one stack
 oopsdex show missing-app-key                 # one entry
 ```
 
-For scripts and CI, add `--json`. The exit code is 0 if a known error was found,
-1 if not, and 2 if something went wrong.
+For scripts and CI, add `--json` to `explain` or `check`. `explain` exits with 0 if
+it knows the error and 1 if not. `check` exits with 0 if it found nothing and 1 if
+it found possible problems. 2 always means that something went wrong.
 
 ## The problem
 
@@ -92,6 +96,36 @@ $ oopsdex explain storage/logs/laravel.log
 - **Runs on your computer.** The handbook is built into the program, so
   `explain` works offline. Your logs never leave your machine.
 
+## Security checks
+
+```
+$ oopsdex check
+
+Found: Express, Node.js
+Read 12 files. Tests and installed packages are left out.
+
+⚠️  Possible problem: A JavaScript variable is put directly into an SQL query
+   core/appHandler.js:10
+     var query = "SELECT name,id FROM Users WHERE login='" + req.body.login + "'";
+
+   Risk:
+     If the variable comes from a visitor, they can change the query. They could
+     read other people's data, log in as someone else or delete tables.
+
+   Fix:
+     1. Write a placeholder and pass the value separately:
+     …
+```
+
+There are five checks for each of Laravel/PHP, Node.js/React,
+Django/Python, Go and Rust, for problems like SQL injection, unescaped HTML and
+system commands built from input.
+
+**What it can't do:** Oopsdex reads one line at a time. It doesn't know where a value
+comes from, so some results are fine, and it misses problems that it has no pattern
+for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
+comment to the line: `oopsdex:ignore` and the reason.
+
 ## The handbook: written by developers, for developers
 
 Oopsdex's knowledge lives in small, reviewed files in this repo, organized
@@ -124,13 +158,11 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
+- [x] `oopsdex check`: 25 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
 - [x] Downloads for Windows, macOS and Linux
 
 **Next, in this order**
 
-- [ ] `oopsdex check`: reads your project's code and shows possible security
-  problems, like SQL injection, with the risk and the fix. The checks are
-  handbook files too, so anyone can add one.
 - [ ] A real test app for each framework, which proves that every error and fix is
   true: Laravel, Node.js and React, Django, Go, and Rust
 - [ ] `oopsdex dashboard`: errors and security problems in one terminal screen

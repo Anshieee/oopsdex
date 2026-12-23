@@ -8,18 +8,21 @@ Every feature works the same way:
 read something  →  check it against the handbook  →  report what was found
 ```
 
-`oopsdex explain` reads logs. `oopsdex check` (planned) will read code.
+`oopsdex explain` reads logs. `oopsdex check` reads code.
 
 ## Folders
 
 | Folder | What is in it |
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
+| `handbook/security/` | One file per security check |
 | `main.go` | Starts the program and builds the handbook into it |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding |
 | `internal/explain/` | Finds known errors in a log |
+| `internal/check/` | Finds possible security problems in code |
+| `internal/project/` | Knows which files are a project's own code, and its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `scripts/` | Building releases and creating starter issues |
 
@@ -27,9 +30,9 @@ Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:
 
 ```
-main → cli → explain → handbook
-           │         └→ logs
-           └→ outage
+main → cli ─→ explain → handbook, logs
+           ├→ check   → handbook, logs, project
+           └→ outage  → project
 ```
 
 ## Rules
@@ -38,25 +41,25 @@ main → cli → explain → handbook
    but not Go must be able to add a Django error.
 2. **Adding a framework means adding files.** If it needs a change in the
    program, the program is missing something general.
-3. **What Oopsdex reads stays on the user's computer.** `explain` never uses the
-   network. A command that needs it says so in its help.
+3. **What Oopsdex reads stays on the user's computer.** `explain` and `check` never
+   use the network. A command that needs it says so in its help.
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
    that an app is secure.
 5. **No empty folders.** A folder is added together with the first thing in it.
 6. **Few dependencies.** Today there are none. A new one needs a good reason in
    its pull request.
 
+## How `oopsdex check` works
+
+It reads a project's own code line by line and tries the checks for that kind of
+file. That is simple, fast, and lets anyone add a check, but it can't follow a value
+through the program. So every check proves two things in the tests: it finds its
+`unsafe` code and leaves its `safe` code alone. New checks are also tried on real
+projects, because false alarms make people stop reading.
+
 ## What comes next
 
 These parts don't exist yet. They are written down so that new work fits them.
-
-### Security handbook: `handbook/security/` and `oopsdex check`
-
-One file per kind of vulnerability, in the same style as errors, with a `Risk`
-and a `Fix` section. Each has an example of `unsafe` code that must be found and
-`safe` code that must not be reported. `oopsdex check .` detects the frameworks
-in a project, reads its code and lists possible problems. It also lists the
-outside addresses that the code talks to.
 
 ### Test apps: `labs/`
 
@@ -81,7 +84,8 @@ Errors and security in the terminal, in two tabs.
 
 ### Live requests: `oopsdex watch`
 
-Shows each request and response of an app while you develop it, and marks
+First, a list of the outside addresses that a project's code talks to. Then, live:
+each request and response of an app while you develop it, with a mark on
 destinations that you haven't approved. It can say that an address is unknown,
 not that it belongs to an attacker. Requests contain passwords and personal data,
 so they stay on the computer, secrets are hidden, and old ones are deleted.

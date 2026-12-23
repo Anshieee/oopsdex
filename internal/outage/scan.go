@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 // manifestFiles are the files whose text we search for service Keywords:
@@ -15,13 +17,6 @@ var manifestFiles = map[string]bool{
 	"Pipfile": true, "go.mod": true, "Gemfile": true, "composer.json": true,
 	"Cargo.toml": true, "pom.xml": true, "build.gradle": true,
 	".env.example": true, ".env.sample": true, ".env.template": true,
-}
-
-// skipDirs are folders that are too big or not part of the project's own code.
-var skipDirs = map[string]bool{
-	"node_modules": true, ".git": true, "vendor": true, "dist": true,
-	"build": true, ".next": true, "target": true, "__pycache__": true,
-	".venv": true, "venv": true,
 }
 
 // Detection says that a project uses a service, and why we think so.
@@ -46,7 +41,7 @@ func Scan(root string) ([]Detection, error) {
 		if rel == "." {
 			return nil
 		}
-		if d.IsDir() && skipDirs[d.Name()] {
+		if d.IsDir() && project.SkipDir(d.Name()) {
 			return filepath.SkipDir
 		}
 

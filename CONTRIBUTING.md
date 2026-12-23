@@ -3,8 +3,8 @@
 Thanks for helping! Oopsdex is built to be easy to contribute to, even if
 this is your first open-source pull request or you've never written Go.
 
-The main way to help is **adding an error you have solved**. That is one small
-text file, and you don't need Go for it.
+The main ways to help are **adding an error you have solved** and **adding a
+security check**. Each is one small text file, and you don't need Go for it.
 
 ## Adding an error
 
@@ -57,6 +57,48 @@ The header:
 Did a tool help you write it? That's fine, but try the fix yourself first. We
 don't merge entries that nobody has checked.
 
+## Adding a security check
+
+A security check finds risky code. It is one file in
+[`handbook/security/`](handbook/security). Copy
+[`_template.md`](handbook/security/_template.md) to
+`handbook/security/<stack>/<short-name>.md`, for example
+`handbook/security/php/laravel/mass-assignment.md`:
+
+```markdown
+---
+title: Go doesn't check who it is talking to
+files: '*.go'
+match: 'InsecureSkipVerify\s*[:=]+\s*true'
+unsafe: 'config.InsecureSkipVerify = true'
+safe: 'config.RootCAs = pool'
+links: https://pkg.go.dev/crypto/tls#Config
+---
+
+## Risk
+What an attacker could do, in one to four short lines.
+
+## Fix
+1. The best way to do it safely, with real code.
+```
+
+| Key | What to write |
+| --- | --- |
+| `title` | The possible problem, in plain words. At most 70 characters. |
+| `files` | Which files to read, like `*.php` or `config/app.php`. |
+| `match` | A regular expression for the risky code. It is tried on one line at a time. |
+| `except` | Optional: lines that match this are fine, for example because they call a cleaning function. |
+| `unsafe` | Real code that the check must find. Add one for each `match`. |
+| `safe` | Similar code that it must **not** report, like the fixed version. |
+| `links` | Optional: the official page about it. |
+
+The tests run your check on the `unsafe` and `safe` code. Values follow the same
+quoting rules as errors.
+
+**Try it on a real project before you open the pull request:**
+`go run . check <folder>`. A check that reports a lot of good code does more harm
+than good, because people stop reading the results.
+
 ## Setup for working on the code
 
 1. Install [Go](https://go.dev/dl/) 1.24+ and [Git](https://git-scm.com/).
@@ -70,6 +112,7 @@ don't merge entries that nobody has checked.
    ```sh
    go test ./...
    go run . explain internal/cli/testdata/laravel.log
+   go run . check .
    ```
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows where things are, the rules we

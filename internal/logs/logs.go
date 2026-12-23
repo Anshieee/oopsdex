@@ -125,3 +125,18 @@ func clean(line []byte) []byte {
 func isControl(r rune) bool {
 	return r < 0x20 && r != '\t' || r >= 0x7f && r < 0xa0
 }
+
+// MaxExcerpt is how many characters of a line are shown to the user.
+const MaxExcerpt = 160
+
+// Excerpt shortens a line so that it can be shown.
+func Excerpt(line []byte) string {
+	count := 0
+	for i := range string(line) {
+		if count == MaxExcerpt {
+			return string(line[:i]) + "…"
+		}
+		count++
+	}
+	return string(line)
+}
