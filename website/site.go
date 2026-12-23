@@ -49,6 +49,18 @@ type entry struct {
 	Evidence  bool
 	Summary   string // for search engines
 	matchText []string
+	search    searchItem
+}
+
+// searchItem is what the search in bot/search.js needs to know about an error.
+type searchItem struct {
+	ID     string   `json:"id"`
+	Title  string   `json:"title"`
+	Labels string   `json:"labels"`
+	Match  []string `json:"match"`
+	Found  []string `json:"found"`
+	Why    string   `json:"why"`
+	Fix    string   `json:"fix"`
 }
 
 // Labels are the names of an entry's folders, like PHP and Laravel.
@@ -101,6 +113,7 @@ func load(files fs.FS, url string) (*site, error) {
 			p.matchText = append(p.matchText, pattern.String())
 		}
 		p.Message = message(p.matchText, p.Example)
+		p.search = searchItem{p.Path, p.Title, strings.Join(p.Labels(), " / "), p.matchText, e.Examples, e.Cause, e.Fix}
 		if err := s.addEvidence(&p, e.ID); err != nil {
 			return nil, err
 		}
@@ -299,20 +312,15 @@ func sitemap(addresses []string) []byte {
 	return out.Bytes()
 }
 
-// searchData is what the box on the start page needs to know about each error.
+// searchData is every error, for the search.
 func (s *site) searchData() ([]byte, error) {
-	type item struct {
-		Path  string   `json:"path"`
-		Title string   `json:"title"`
-		Match []string `json:"match"`
-	}
 	var out struct {
-		Errors []item     `json:"errors"`
-		Checks []struct{} `json:"checks"` // prepare() in search.js expects it
+		Errors []searchItem `json:"errors"`
+		Checks []struct{}   `json:"checks"` // prepare() in search.js expects it
 	}
 	out.Checks = []struct{}{}
 	for _, e := range s.Errors {
-		out.Errors = append(out.Errors, item{e.Path, e.Title, e.matchText})
+		out.Errors = append(out.Errors, e.search)
 	}
 	return json.Marshal(out)
 }

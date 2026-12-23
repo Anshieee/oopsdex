@@ -29,7 +29,8 @@ After a change, stop it with Ctrl+C and start it again.
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
 | `preview.html` | The source of that picture |
 
-The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). It runs in
+The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error
+matches exactly, it shows up to three that look similar. The search runs in
 the browser, so what people paste is never sent anywhere. Please keep it that way: no
 tracking, and no files from other websites. That's why the pictures of the contributors are
 copied when the website is built.

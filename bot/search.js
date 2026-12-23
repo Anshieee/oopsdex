@@ -12,7 +12,7 @@ export function prepare(handbook) {
     match: entry.match.map(regexp),
     except: (entry.except ?? []).map(regexp),
   });
-  return { errors: handbook.errors.map(ready), checks: handbook.checks.map(ready) };
+  return { errors: handbook.errors.map(ready), checks: handbook.checks.map(ready), similar: similarTo(handbook.errors) };
 }
 
 // Some patterns become slow on extremely long lines. The start is enough here.
@@ -57,6 +57,77 @@ export function explain(text, errors) {
   return {
     findings: [...found].map(([entry, line]) => ({ entry, line })),
     unknown: found.size > 0 ? [] : [...unknown].slice(0, 3),
+  };
+}
+
+// Finds errors that look similar, for text that no pattern matches. It works like a search
+// engine: a word that few entries have, like "circular", says more than one that many have.
+
+// Words that say nothing about an error, because they are everywhere.
+const COMMON = new Set(("a an the of to in on is are was be by for with and or not it this that from at as has have " +
+  "can cannot cant could no my your you after they its does doesn don t s if when " +
+  "error errors exception fatal failed warning problem something nothing app code page").split(" "));
+
+// wordsOf returns the words of a text: "java.lang.NullPointerException" is one word, and
+// also gives java, lang, null and pointer.
+function wordsOf(text) {
+  const parts = text.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const whole = text.toLowerCase().match(/[a-z0-9_.]*[a-z0-9]/g) ?? [];
+  const words = [...parts, ...whole].filter((word) => word.length > 1 && !COMMON.has(word));
+  return new Set(words.map((word) => word.length > 4 ? word.replace(/(ing|ed|es|s)$/, "") : word));
+}
+
+// sameWithTypo says whether only one letter is wrong, missing, extra or swapped.
+function sameWithTypo(a, b) {
+  if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) ||
+    (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+
+const MAX_SIMILAR = 3;
+const MAX_WORDS = 60; // of one line
+const ENOUGH = 0.45; // how much of the text must be in the entry, from 0 to 1
+
+function similarTo(errors) {
+  // Where a word is in an entry says how much it counts.
+  const entries = errors.map((entry) => {
+    const words = new Map();
+    const add = (text, weight) => {
+      for (const word of wordsOf(text)) words.set(word, Math.max(weight, words.get(word) ?? 0));
+    };
+    add(entry.match.join(" ").replace(/\\./g, " "), 1);
+    add(entry.found.join(" "), 0.9);
+    add(`${entry.title} ${entry.id.replace(/[/-]/g, " ")}`, 0.8);
+    add(`${entry.why} ${entry.fix}`, 0.35);
+    return { entry, words };
+  });
+  const count = new Map(); // how many entries have a word
+  for (const { words } of entries) {
+    for (const word of words.keys()) count.set(word, (count.get(word) ?? 0) + 1);
+  }
+  const known = [...count.keys()];
+  const rare = (word) => Math.log(1 + entries.length / (count.get(word) ?? 0.6));
+
+  // similar returns up to three entries, the best one first.
+  return function similar(text) {
+    const all = lines(text).filter((line) => line.trim() !== "");
+    const pieces = all.filter(looksLikeError).slice(0, 5);
+    if (all.length <= 5) pieces.push(all.join(" ")); // people also search with a few words
+    const best = new Map();
+    for (const piece of pieces) {
+      const words = [...wordsOf(piece)].slice(0, MAX_WORDS).map((word) =>
+        count.has(word) ? [word, 1] : [known.find((other) => sameWithTypo(word, other)) ?? word, 0.8]);
+      const total = words.reduce((sum, [word]) => sum + rare(word), 0);
+      for (const { entry, words: has } of entries) {
+        const score = words.reduce((sum, [word, sure]) => sum + (has.get(word) ?? 0) * sure * rare(word), 0) / total;
+        if (score >= ENOUGH && score > (best.get(entry) ?? 0)) best.set(entry, score);
+      }
+    }
+    const sorted = [...best].sort((a, b) => b[1] - a[1]);
+    return sorted.filter(([, score]) => score > sorted[0][1] * 0.6).slice(0, MAX_SIMILAR).map(([entry]) => entry);
   };
 }
 

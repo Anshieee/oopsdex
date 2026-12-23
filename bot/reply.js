@@ -68,7 +68,7 @@ function card({ entry, line }, why, color) {
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export function explained({ findings, unknown }) {
+export function explained({ findings, unknown, similar = [] }) {
   if (findings.length > 0) {
     const cards = findings.slice(0, MAX_CARDS).map((f) => card(f, "Cause", RED));
     const left = findings.length - cards.length;
@@ -79,6 +79,14 @@ export function explained({ findings, unknown }) {
     });
   }
   const buttons = [["Add this error", `${REPO}/issues/new?template=add_error.yml`], ["All errors", `${SITE}/errors/`]];
+  if (similar.length > 0) {
+    const links = similar.map((entry) => `- [${entry.title}](${SITE}/${entry.id}/)`).join("\n");
+    return answer({
+      text: `I'm not sure, but ${similar.length === 1 ? "this looks" : "these look"} similar:\n${links}\n` +
+        "If it is something else, ask in the help channel.",
+      buttons,
+    });
+  }
   if (unknown.length === 0) {
     return answer({ text: "I can't see an error in this text. Paste the lines that contain words like \"error\" or \"exception\".", buttons: buttons.slice(1) });
   }

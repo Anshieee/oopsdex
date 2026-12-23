@@ -24,7 +24,7 @@ node --test bot/bot.test.js
 | File | What is in it |
 | --- | --- |
 | `worker.js` | Receives a command and chooses the answer |
-| `search.js` | Finds errors and problems, with the same rules as the program |
+| `search.js` | Finds errors and problems, with the same rules as the program, and errors that look similar |
 | `reply.js` | Writes the messages |
 | `welcome.js` | Welcomes new people |
 | `commands.js` | The list of commands, and sends it to Discord |

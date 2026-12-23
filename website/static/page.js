@@ -52,6 +52,19 @@ choose(own);
 choose(location.hash.slice(1));
 addEventListener("hashchange", () => choose(location.hash.slice(1)));
 
+// loadSearch gets all errors, the first time that somebody searches.
+let loading;
+function loadSearch() {
+  loading ??= (async () => {
+    const response = await fetch(new URL("search.json", import.meta.url));
+    if (!response.ok) throw new Error(`status ${response.status}`);
+    const { errors, similar } = prepare(await response.json());
+    return { similar, explain: (text) => explain(text, errors) };
+  })();
+  loading.catch(() => { loading = undefined; }); // so that the next search tries again
+  return loading;
+}
+
 // The lists: the address says which language is shown (#php) or what is searched (?find=port),
 // so links and the back button work.
 const find = document.getElementById("find");
@@ -85,7 +98,23 @@ if (find) {
     else {
       found.replaceChildren("Nothing found. Try one word less, ", node("a", { href: document.querySelector(".brand").href }, "paste the whole error"),
         ", or ", node("a", { href: ADD }, "tell us about it"), ".");
+      showSimilar(find.value);
     }
+  };
+
+  // No entry has all the words, but maybe one looks similar.
+  const showSimilar = async (value) => {
+    const search = await loadSearch().catch(() => null);
+    if (!search || find.value !== value) return; // somebody went on typing
+    let count = 0;
+    for (const entry of search.similar(value)) {
+      const item = lists.querySelector(`a[href$="/${entry.id}/"]`)?.parentElement;
+      if (!item) continue; // this is the list of security checks
+      item.hidden = false;
+      item.closest("section").hidden = false;
+      count++;
+    }
+    if (count) found.replaceChildren(count === 1 ? "No exact match, but this looks similar:" : "No exact match, but these look similar:");
   };
 
   find.value = new URLSearchParams(location.search).get("find") ?? "";
@@ -111,32 +140,54 @@ const form = document.getElementById("search");
 if (form) {
   const text = document.getElementById("text");
   const result = document.getElementById("result");
-  let errors; // loaded with the first search
+  const [headline, list] = result.children;
 
+  const show = (words, entries = []) => {
+    headline.replaceChildren(...words);
+    list.replaceChildren(...entries.map((entry) => node("li", {}, node("a", { href: `${entry.id}/` },
+      node("strong", {}, entry.title), " ", node("small", {}, entry.labels), node("code", {}, entry.found[0])))));
+    result.hidden = words.length === 0;
+  };
+
+  // search shows what it finds, and says whether the only result is a sure one. While
+  // somebody types, it doesn't complain about half a message.
+  const search = async (typing) => {
+    let search;
+    try {
+      search = await loadSearch();
+    } catch {
+      if (!typing) show(["The errors couldn't be loaded. Check your connection and try again."]);
+      return;
+    }
+    const known = search.explain(text.value).findings.map(({ entry }) => entry);
+    const similar = known.length ? [] : search.similar(text.value);
+    if (known.length === 1) show(["Found it:"], known);
+    else if (known.length) show([`Found ${known.length} errors. Start with the first one:`], known);
+    else if (similar.length) show([similar.length === 1 ? "This looks similar:" : "These look similar:"], similar);
+    else if (typing) show([]);
+    else {
+      show(["Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please ",
+        node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."]);
+    }
+    return known.length === 1 ? known[0] : undefined;
+  };
+
+  let wait;
+  text.addEventListener("focus", () => loadSearch().catch(() => {}));
+  text.addEventListener("input", () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => search(true), 150);
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    clearTimeout(wait);
     if (!text.value.trim()) {
       text.focus();
       return;
     }
-    try {
-      errors ??= prepare(await (await fetch("search.json")).json()).errors;
-    } catch {
-      result.replaceChildren(node("p", {}, "The errors couldn't be loaded. Check your connection and try again."));
-      return;
-    }
-    const { findings } = explain(text.value, errors);
-    if (findings.length === 1) {
-      location.href = `${findings[0].entry.path}/`;
-    } else if (findings.length > 1) {
-      const links = findings.map(({ entry }) => node("li", {}, node("a", { href: `${entry.path}/` }, entry.title)));
-      result.replaceChildren(node("p", {}, `Found ${findings.length} errors. Start with the first one:`), node("ol", {}, ...links));
-    } else {
-      result.replaceChildren(
-        node("p", {}, "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please ",
-          node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."),
-      );
-    }
+    const sure = await search(false);
+    if (sure) location.href = `${sure.id}/`;
+    else list.querySelector("a")?.focus();
   });
 
   // Oopsie looks at the mouse, and at the text while somebody types.

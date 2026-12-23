@@ -58,10 +58,14 @@ form:focus-within { border-color: #ffcf33; outline: 2px solid #ffcf33; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-top: 14px; font-size: 15px; color: #c9cad1; }
 button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; border-radius: 15px; background: #ffcf33; color: #16171d; padding: 15px 26px; cursor: pointer; }
 .button:hover { background: #ffdc66; }
-#result:not(:empty), .note { margin-top: 20px; padding: 18px 26px; border-radius: 20px; background: #262831; color: #fff; }
-#result p, #result ol { margin: 0; }
-#result ol { margin-top: 8px; padding-left: 1.3em; }
-#result li { padding-block: 5px; font-weight: 600; }
+#result, .note { margin-top: 20px; padding: 18px 26px; border-radius: 20px; background: #262831; color: #fff; }
+#result p, #result ul { margin: 0; padding: 0; list-style: none; }
+#result ul:not(:empty) { margin: 10px -14px -6px; }
+#result li a { display: block; padding: 11px 14px; border-radius: 14px; text-decoration: none; }
+#result li a:hover, #result li a:focus-visible, #result li:first-child a { background: #3a3c47; }
+#result strong { font-size: 18px; font-weight: 600; }
+#result small { margin-left: 6px; font-size: 14.5px; color: #c9cad1; }
+#result code { display: block; margin-top: 3px; overflow: hidden; color: #c9cad1; font-size: 14.5px; white-space: nowrap; text-overflow: ellipsis; }
 .try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 24px 0 0; font-weight: 500; }
 .try a { padding: 9px 17px; border-radius: 99px; background: #2b2d37; font-size: 16px; font-weight: 600; text-decoration: none; }
 .try a:hover { background: #3a3c47; }

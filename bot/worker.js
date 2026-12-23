@@ -5,7 +5,8 @@ import { check, explain, prepare } from "./search.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { welcomeAll } from "./welcome.js";
 
-const { errors, checks } = prepare(handbook);
+const { errors, checks, similar } = prepare(handbook);
+const explainText = (text) => explained({ ...explain(text, errors), similar: similar(text) });
 
 export default {
   async fetch(request, env) {
@@ -55,7 +56,7 @@ export async function respond({ type, data }) {
     const option = (name) => data.options?.find((o) => o.name === name)?.value;
     switch (data.name) {
       case "explain":
-        if (option("error")) return explained(explain(option("error"), errors));
+        if (option("error")) return explainText(option("error"));
         return form("explain", "Explain an error", "Paste the error or a part of the log",
           "Remove passwords, keys and names first.", "npm error code ERESOLVE");
       case "check":
@@ -64,13 +65,13 @@ export async function respond({ type, data }) {
       case "contribute":
         return task(await beginnerTask());
       case "Explain this error":
-        return explained(explain(textOf(data.resolved.messages[data.target_id]), errors));
+        return explainText(textOf(data.resolved.messages[data.target_id]));
     }
   }
   if (type === FORM) {
     const text = data.components.map((c) => c.component?.value ?? "").join("\n");
     const [name, language] = data.custom_id.split(":");
-    if (name === "explain") return explained(explain(text, errors));
+    if (name === "explain") return explainText(text);
     if (name === "check") return checked(check(text, language, checks));
   }
   return say("I don't know this command. Maybe it is new, and I'm not updated yet.");

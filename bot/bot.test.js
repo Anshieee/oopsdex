@@ -3,13 +3,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
+import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
 import { commands } from "./commands.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { check, explain, prepare } from "./search.js";
 import { waiting, welcome, welcomeAll } from "./welcome.js";
 import worker, { respond } from "./worker.js";
 
-const { errors, checks } = prepare(handbook);
+const { errors, checks, similar } = prepare(handbook);
 const language = (entry) => entry.id.split("/")[1];
 const command = (name, options = []) => respond({ type: 2, data: { name, options } });
 const form = (id, value) => respond({ type: 5, data: { custom_id: id, components: [{ type: 18, component: { type: 4, value } }] } });
@@ -53,6 +54,29 @@ test("sees an error that was pasted without a word like \"error\"", () => {
   ]) assert.deepEqual(unknown(line), []);
 });
 
+// These tests look at all searches together, so a new entry in the handbook can't break them.
+// If one fails, look at similarTo in search.js.
+test("finds errors that are written differently", () => {
+  const lost = searches.find.filter(({ search, entry }) => !similar(search).some((e) => e.id === entry));
+  assert.ok(lost.length <= searches.find.length * 0.1, `lost ${lost.length}: ${JSON.stringify(lost)}`);
+  assert.equal(similar("cannot import name 'price' from partially initialized module 'shop.prices' (most likely due to a circular import)")[0].id,
+    "errors/python/circular-import");
+  assert.equal(similar("Vite manifset not found")[0].id, "errors/php/laravel/vite-manifest-not-found", "a typing mistake");
+});
+
+test("rarely guesses when it doesn't know an error", () => {
+  const unknown = searches.unknown.filter((line) => explain(line, errors).findings.length === 0);
+  const guesses = unknown.filter((line) => similar(line).length > 0);
+  assert.ok(guesses.length <= unknown.length * 0.35, `${guesses.length} of ${unknown.length}: ${JSON.stringify(guesses)}`);
+  for (const text of ["", "hello", "error", "Error: something failed", "GET /api/posts 200 12ms"]) assert.deepEqual(similar(text), [], text);
+});
+
+test("looks for similar errors only in the lines that look like one", () => {
+  const log = [...Array(20).fill("[info] docker daemon is running, composer install done"), "Error: listen EADDRINUSE :::3000", ...Array(20).fill("[info] ok")];
+  assert.deepEqual(similar(log.join("\n")).map((e) => e.id), ["errors/js/node/address-already-in-use"]);
+  assert.deepEqual(similar(log.filter((line) => !line.startsWith("Error")).join("\n")), []);
+});
+
 test("leaves comments and ignored code alone", () => {
   const code = "User::create($request->all());";
   assert.equal(check(code, "php", checks).length, 1);
@@ -69,6 +93,7 @@ test("every answer fits in a Discord message", () => {
     checked(checks.map((entry) => ({ entry, line: "x".repeat(5000) }))),
     explained({ findings: [], unknown: ["x".repeat(5000)] }),
     explained({ findings: [], unknown: [] }),
+    explained({ findings: [], unknown: [], similar: errors.toSorted((a, b) => b.title.length - a.title.length).slice(0, 3) }),
     checked([]),
     task(),
     task({ title: "x".repeat(5000), html_url: "https://example.com" }),
@@ -103,6 +128,8 @@ test("answers every command", async () => {
   assert.match((await form("check:php", "echo 1;")).data.content, /doesn't prove/);
   const message = { type: 2, data: { name: "Explain this error", target_id: "5", resolved: { messages: { 5: { content: "", embeds: [{ description: "npm error code ERESOLVE" }] } } } } };
   assert.equal((await respond(message)).data.embeds.length, 1);
+  const { data } = await command("explain", [{ name: "error", value: "circular import" }]);
+  assert.match(data.content, /not sure.*similar:\n- \[Two Python files import each other\]\(https:\S+\/errors\/python\/circular-import\/\)/);
   assert.match((await command("new")).data.content, /don't know this command/);
 });
 
@@ -155,6 +182,7 @@ test("stays fast with hostile text", () => {
       const start = performance.now();
       check(text, lang, checks);
       explain(text, errors);
+      similar(text);
       const took = performance.now() - start;
       assert.ok(took < 200, `${lang} took ${Math.round(took)} ms for ${text.slice(0, 20)}`);
     }

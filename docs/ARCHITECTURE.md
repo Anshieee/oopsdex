@@ -163,3 +163,9 @@ programs. So there is no server that has to stay on, and nothing that people pas
 It is written in JavaScript, because Go programs are too large for the free plan. Both
 use the same handbook: `go run ./bot` turns it into JSON. The tests check that every
 example gives the same result in JavaScript, so the answers can't drift apart.
+
+If no pattern matches, the bot and the website look for entries that use the same words, like
+a search engine. This is only a guess, so they always say "looks similar" and never present
+it as the answer. The searches in
+[`searches.json`](../internal/explain/testdata/searches.json) test how good it is. If a search
+doesn't find what it should, add it there.
