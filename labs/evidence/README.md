@@ -24,16 +24,20 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](php/composer/requirements-could-not-be-resolved.md) | php/composer/requirements-could-not-be-resolved | Composer can't find versions that work together |
 | ✓ [Evidence](php/could-not-find-driver.md) | php/could-not-find-driver | PHP is missing the database extension |
 | ✓ [Evidence](php/headers-already-sent.md) | php/headers-already-sent | PHP printed something before it sent the headers |
+| ✓ [Evidence](php/laravel/class-not-found.md) | php/laravel/class-not-found | PHP can't find a class that the code uses |
 | ✓ [Evidence](php/laravel/mass-assignment.md) | php/laravel/mass-assignment | Laravel blocked filling a model field |
 | ✓ [Evidence](php/laravel/missing-app-key.md) | php/laravel/missing-app-key | Laravel has no application key |
 | ✓ [Evidence](php/laravel/route-not-defined.md) | php/laravel/route-not-defined | A named route doesn't exist |
 | ✓ [Evidence](php/laravel/sqlstate-1045-access-denied.md) | php/laravel/sqlstate-1045-access-denied | The database rejected the username or password |
 | ✓ [Evidence](php/laravel/sqlstate-2002-connection-refused.md) | php/laravel/sqlstate-2002-connection-refused | Laravel can't reach the database server |
 | ✓ [Evidence](php/laravel/storage-not-writable.md) | php/laravel/storage-not-writable | Laravel isn't allowed to write its log file |
+| ✓ [Evidence](php/laravel/table-not-found.md) | php/laravel/table-not-found | Laravel can't find a database table |
 | ✓ [Evidence](php/laravel/target-class-does-not-exist.md) | php/laravel/target-class-does-not-exist | Laravel can't find a class it needs to create |
 | ✓ [Evidence](php/laravel/vite-manifest-not-found.md) | php/laravel/vite-manifest-not-found | Laravel can't find the built CSS and JavaScript |
+| ✓ [Evidence](python/django/no-such-table.md) | python/django/no-such-table | Django can't find a database table |
 | ✓ [Evidence](python/externally-managed-environment.md) | python/externally-managed-environment | pip may not change the system's Python |
 | ✓ [Evidence](python/module-not-found.md) | python/module-not-found | Python can't find a package |
+| Not tested yet | rust/borrow-of-moved-value | Rust value was used after it was moved |
 
 ## Security checks
 
