@@ -1,19 +1,11 @@
 name: Website
 
-# Publishes the website on GitHub Pages when it or the handbook changes, and after a
-# release, because the install page shows the newest version. It needs one
-# setting: Settings > Pages > Source: GitHub Actions. See website/README.md.
+# Publishes the website on GitHub Pages after every merge, because it shows the handbook
+# and everybody who helped, and after a release, because it shows the newest version. It
+# needs one setting: Settings > Pages > Source: GitHub Actions. See website/README.md.
 on:
   push:
     branches: [main]
-    paths:
-      - "website/**"
-      - "handbook/**"
-      - "internal/handbook/**"
-      - "labs/evidence/**"
-      - bot/search.js
-      - docs/logo.svg
-      - .github/workflows/website.yml
   workflow_run:
     workflows: [Release]
     types: [completed]
@@ -37,9 +29,7 @@ jobs:
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-          go run ./website -version "$version"
+        run: go run ./website -online
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website/public

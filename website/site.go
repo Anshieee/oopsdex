@@ -23,11 +23,13 @@ var staticFiles embed.FS
 
 // site is everything the website shows.
 type site struct {
-	files   fs.FS  // the repository
-	Version string // the newest release, if we know it
-	URL     string // where the website will be, with / at the end
-	Errors  []entry
-	Checks  []entry
+	files    fs.FS  // the repository
+	URL      string // where the website will be, with / at the end
+	Errors   []entry
+	Checks   []entry
+	Version  string            // the newest release, if we asked GitHub
+	People   []person          // everybody who helped, if we asked GitHub
+	pictures map[string][]byte // of these people
 }
 
 // entry is the page of one error or one security check.
@@ -211,7 +213,7 @@ func (s *site) build() (map[string][]byte, error) {
 	}
 
 	err := errors.Join(
-		add("index.html", "start.html", page{Title: "Oopsdex: paste your error, get the fix", Groups: groups(s.Errors),
+		add("index.html", "start.html", page{Title: "Oopsdex: paste your error, get the fix", Groups: groups(s.Errors), Systems: systems,
 			Description: "Paste an error from your app and see what it means and how to fix it. Free and open source."}),
 		add("errors/index.html", "list.html", page{Path: "errors/", Title: "All errors", Groups: groups(s.Errors),
 			Description: fmt.Sprintf("%d errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
@@ -239,10 +241,14 @@ func (s *site) build() (map[string][]byte, error) {
 		return nil, err
 	}
 	// The search is the one that our Discord bot uses.
-	for name, from := range map[string]string{"search.js": "bot/search.js", "logo.svg": "docs/logo.svg"} {
+	for name, from := range map[string]string{"search.js": "bot/search.js", "logo.svg": "docs/logo.svg",
+		"dashboard.png": "docs/dashboard.png"} {
 		if files[name], err = fs.ReadFile(s.files, from); err != nil {
 			return nil, err
 		}
+	}
+	for name, data := range s.pictures {
+		files[name] = data
 	}
 	err = fs.WalkDir(staticFiles, "static", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -293,7 +299,7 @@ var functions = template.FuncMap{
 }
 
 func render(name string, p page) ([]byte, error) {
-	t, err := template.New(path.Base(name)).Funcs(functions).ParseFS(pageFiles, "pages/layout.html", "pages/"+name)
+	t, err := template.New(path.Base(name)).Funcs(functions).ParseFS(pageFiles, "pages/layout.html", "pages/icons.html", "pages/"+name)
 	if err != nil {
 		return nil, err
 	}

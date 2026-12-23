@@ -4,32 +4,36 @@
 <p>Free, for Windows, macOS and Linux.{{with .Site.Version}} The newest version is {{.}}.{{end}}</p>
 </div></section>
 <div class="wide systems">
-{{range .Systems}}<section id="{{.ID}}" class="halves">
+<fieldset class="choose">
+<legend class="hidden">Your computer</legend>
+{{range $i, $s := .Systems}}<label><input type="radio" name="system" value="{{.ID}}" autocomplete="off"{{if not $i}} checked{{end}}>{{template "icon" .ID}}{{.Name}}</label>
+{{end}}</fieldset>
+{{range .Systems}}{{$system := .}}<section id="{{.ID}}" class="halves">
 <div>
-<h2>{{.Name}}</h2>
-{{range $i, $f := .Files}}<p><a class="button{{if $i}} second{{end}}" href="{{$f.URL}}">Download<small>{{$f.Label}}</small></a></p>
+<h2>Download and install</h2>
+{{range $i, $f := .Files}}<p><a class="button{{if $i}} second{{end}}" href="{{$f.URL}}">{{template "icon" $system.ID}}<span>Download for {{$system.Name}}<small>{{$f.Label}}</small></span></a></p>
+{{end}}<p>Then paste this into {{.Terminal}}, so your computer finds Oopsdex from every folder. A double click isn't enough.</p>
+{{range $i, $f := .Files}}{{if $i}}<details><summary>{{$f.Label}}</summary>{{end}}<div class="code"><pre><code>{{$f.Move}}</code></pre></div>
+{{if $i}}</details>
+{{end}}{{end}}{{with .After}}<p>{{.}}</p>
 {{end}}</div>
 <div>
-{{$terminal := .Terminal}}<p>Or download and install it with one command. Paste it into {{.Terminal}}:</p>
+<h2>Or both with one command</h2>
+<p>Paste it into {{.Terminal}}. It downloads and installs Oopsdex.</p>
 {{range $i, $f := .Files}}{{if $i}}<details><summary>{{$f.Label}}</summary>{{end}}<div class="code"><pre><code>{{$f.Install}}</code></pre></div>
 {{if $i}}</details>
-{{end}}{{end}}<details>
-<summary>I used the button. What now?</summary>
-<p>Oopsdex runs in a terminal, so a double click doesn't help. Paste this into {{.Terminal}}, and your computer finds it from every folder:</p>
-{{range .Files}}<p>{{.Label}}:</p><div class="code"><pre><code>{{.Move}}</code></pre></div>
-{{end}}{{with .After}}<p>{{.}}</p>
-{{end}}</details>
-</div>
+{{end}}{{end}}</div>
 </section>
 {{end}}<section class="halves">
 <div>
 <h2>Try it</h2>
 <p>Open a new terminal in the folder of your project. The first command shows errors and security problems in one screen, and the second explains an error.</p>
-<p>To update Oopsdex, install it again.</p>
-</div>
-<div>
 <div class="code"><pre><code>oopsdex dashboard</code></pre></div>
 <div class="code"><pre><code>oopsdex explain "npm error code ERESOLVE"</code></pre></div>
+</div>
+<div>
+<h2>Good to know</h2>
+<p>To update Oopsdex, install it again.</p>
 <p>Do you have Go? Then this works too:</p>
 <div class="code"><pre><code>go install github.com/ultradevx/oopsdex@latest</code></pre></div>
 <p><a href="{{checksums}}">Checksums</a> and <a href="https://github.com/ultradevx/oopsdex/releases">older versions</a></p>

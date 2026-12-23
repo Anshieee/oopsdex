@@ -12,6 +12,7 @@ You only need Go. Run this from the main folder:
 
 ```sh
 go run ./website -serve   # shows the website on http://localhost:8080
+go run ./website -serve -online   # also with the newest version and the contributors
 go test ./website
 ```
 
@@ -22,6 +23,7 @@ After a change, stop it with Ctrl+C and start it again.
 | `main.go` | Writes the website into `website/public`, and shows it |
 | `site.go` | Reads the handbook and fills the pages |
 | `install.go` | The files and commands on the install page |
+| `github.go` | Asks GitHub for the newest version and for everybody who helped |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -29,7 +31,8 @@ After a change, stop it with Ctrl+C and start it again.
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). It runs in
 the browser, so what people paste is never sent anywhere. Please keep it that way: no
-tracking, and no files from other websites.
+tracking, and no files from other websites. That's why the pictures of the contributors are
+copied when the website is built.
 
 ## Publish it
 

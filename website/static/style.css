@@ -60,7 +60,6 @@ form button:hover { background: #33353f; }
 #result ol { margin-top: 8px; padding-left: 1.3em; }
 #result li { padding-block: 5px; font-weight: 600; }
 .face { position: absolute; right: -90px; bottom: -34px; width: min(56%, 640px); }
-.face .shadow { fill: var(--shade); }
 main > .wide { padding-block: 44px; }
 .counts { list-style: none; margin: 18px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 44px; }
 .counts a { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 2px solid var(--line); font-size: 20px; font-weight: 500; text-decoration: none; }
@@ -72,20 +71,51 @@ main > .wide { padding-block: 44px; }
 .halves p:first-child { margin-top: 0; }
 .button { display: inline-block; background: #ffcf33; color: #16171d; text-decoration: none; }
 
+.icon { flex: none; width: 24px; height: 24px; fill: currentColor; }
+.button:has(.icon) { display: inline-flex; align-items: center; gap: 14px; }
+
+/* The program, on the start page */
+.show { align-items: center; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+.show p { margin: 14px 0 0; }
+.show .get { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.get .button { padding: 14px 20px; }
+.get .own { width: 100%; justify-content: center; font-size: 21px; }
+.get .own .icon { width: 32px; height: 32px; }
+.get .own ~ .button { background: #2b2d37; color: #fff; }
+.get .own ~ .button:hover { background: #3a3c47; }
+/* Only the window, without the space around it. */
+.picture { aspect-ratio: 1228 / 930; overflow: hidden; border-radius: 14px; }
+.picture img { display: block; width: 105.86%; max-width: none; height: auto; margin: -2.93%; }
+
+/* The people, on the start page */
+main > .people { padding-top: 0; }
+.people ul { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 18px 36px; }
+.people a { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 18px; text-decoration: none; }
+.people a:hover { text-decoration: underline; }
+.people img, .you { flex: none; width: 76px; height: 76px; border-radius: 50%; }
+.you { display: grid; place-items: center; border: 2px dashed var(--quiet); color: var(--accent); font-size: 34px; }
+
 /* Install page */
-.systems { display: flex; flex-direction: column; }
-.systems section { padding-block: 34px; border-bottom: 2px solid var(--line); scroll-margin-top: 8px; }
-.systems section:first-child, .systems .own { padding-top: 0; }
-.systems section:last-child { border: 0; }
-.systems .own { order: -1; }
-.systems .own ~ section, .systems:has(.own) section:first-child:not(.own) { padding-top: 34px; }
-.systems h2 { font-size: 34px; }
+.choose { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; padding: 0; border: 0; }
+.choose label { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px 8px; border-radius: 16px; box-shadow: inset 0 0 0 2px var(--line); font-size: 20px; font-weight: 600; cursor: pointer; }
+.choose input { position: absolute; opacity: 0; }
+.choose label:has(:checked) { background: #ffcf33; color: #16171d; box-shadow: none; }
+.choose label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+/* Old browsers without :has show all three systems. */
+@supports selector(:has(*)) {
+  .choose ~ [id] { display: none; }
+  .choose:has([value="windows"]:checked) ~ #windows,
+  .choose:has([value="macos"]:checked) ~ #macos,
+  .choose:has([value="linux"]:checked) ~ #linux { display: grid; }
+}
+.systems section { padding-block: 38px; border-bottom: 2px solid var(--line); scroll-margin-top: 130px; }
+.systems section:last-child { border: 0; padding-bottom: 0; }
 .systems p { margin: 14px 0 0; }
-.systems .button { background: var(--code); color: #fff; min-width: min(100%, 290px); }
+.systems .button { background: var(--code); color: #fff; min-width: min(100%, 330px); }
 .systems .button:hover { background: #3a3c47; }
 .systems .second { background: none; color: inherit; box-shadow: inset 0 0 0 2px var(--line); }
 .systems .second:hover { background: var(--code); color: #fff; }
-.systems small { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; }
+.button small { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; }
 summary { width: fit-content; margin-top: 14px; padding-block: 6px; font-weight: 600; cursor: pointer; }
 
 /* Lists */
@@ -124,11 +154,17 @@ footer p { margin: 6px 0; }
 @media (max-width: 1000px) {
   .hero .wide { padding-bottom: 0; }
   .ask { width: 100%; }
-  .face { position: static; display: block; width: min(76%, 420px); margin: 44px 0 -90px auto; }
+  /* Only down to the eyes. */
+  .face { position: static; display: block; width: min(76%, 420px); margin: 44px 0 calc(min(76%, 420px) * -.34) auto; }
 }
 @media (max-width: 860px) { .text { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) {
   form { padding: 18px; border-radius: 22px; }
   form button { width: 100%; }
+  .get .button { flex: 1; flex-direction: column; gap: 8px; padding-inline: 8px; }
+  .choose { gap: 8px; }
+  .choose label { flex-direction: column; gap: 8px; padding-block: 14px; font-size: 17px; }
+  .people ul { gap: 14px; flex-direction: column; }
+  .people img, .you { width: 56px; height: 56px; }
   nav { gap: 0 17px; font-size: 16px; }
 }

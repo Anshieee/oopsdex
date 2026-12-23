@@ -190,6 +190,17 @@ func TestDownloads(t *testing.T) {
 			t.Errorf("there is no button for %s", file)
 		}
 	}
+	// page.js and style.css know the systems by their names.
+	for _, system := range systems {
+		if !strings.Contains(string(files["index.html"]), `data-file="`+system.Files[0].URL()+`"`) {
+			t.Errorf("the start page has no download for %s", system.Name)
+		}
+		for _, name := range []string{"page.js", "style.css"} {
+			if !strings.Contains(string(files[name]), `"`+system.ID+`"`) {
+				t.Errorf("%s doesn't know %s", name, system.ID)
+			}
+		}
+	}
 }
 
 func TestMarkdown(t *testing.T) {

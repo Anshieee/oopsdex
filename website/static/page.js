@@ -25,11 +25,32 @@ for (const box of document.querySelectorAll(".code:not(.sample)")) {
   box.append(button);
 }
 
-// On the install page, the system of this computer comes first. Phones keep the order.
+// The system of this computer comes first. On a phone, own is empty.
 const computer = navigator.userAgentData?.platform ?? navigator.platform;
 const own = /^Win/.test(computer) ? "windows" : /^mac/i.test(computer) && navigator.maxTouchPoints < 2 ? "macos"
   : /^Linux (x86|aarch)|^Linux$/.test(computer) && !/Android/.test(navigator.userAgent) ? "linux" : "";
-if (own) document.querySelector(`.systems #${own}`)?.classList.add("own");
+
+// On the start page, its link becomes a download.
+const get = document.querySelector(`.get [data-system="${own}"]`);
+if (get) {
+  const next = document.querySelector(".next");
+  next.querySelector("a").href = get.href;
+  next.hidden = false;
+  get.href = get.dataset.file;
+  get.querySelector("span").prepend("Download for ");
+  get.querySelector("span").append(node("small", {}, get.dataset.label));
+  get.classList.add("own");
+  get.parentElement.prepend(get);
+}
+
+// The install page shows one system. A link like install/#macos chooses it.
+const systems = [...document.querySelectorAll(".choose input")];
+function choose(name) {
+  for (const input of systems) if (input.value === name) input.checked = true;
+}
+choose(own);
+choose(location.hash.slice(1));
+addEventListener("hashchange", () => choose(location.hash.slice(1)));
 
 const form = document.getElementById("search");
 if (form) {

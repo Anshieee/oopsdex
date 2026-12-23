@@ -3,6 +3,7 @@
 //
 //	go run ./website          writes the website into website/public
 //	go run ./website -serve   also shows it on http://localhost:8080
+//	go run ./website -online  also asks GitHub for the newest version and the contributors
 package main
 
 import (
@@ -16,24 +17,28 @@ import (
 func main() {
 	address := flag.String("url", "https://ultradevx.github.io/oopsdex/", "the address of the website, with / at the end")
 	serve := flag.Bool("serve", false, "show the website on http://localhost:8080")
-	version := flag.String("version", "", "the newest release, like v1.2.3, to show it on the install page")
+	online := flag.Bool("online", false, "also ask GitHub for the newest version and the contributors")
 	flag.Parse()
 	if *serve {
 		*address = "http://localhost:8080/"
 	}
-	if err := run(*address, *version, *serve); err != nil {
+	if err := run(*address, *online, *serve); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }
 
-func run(address, version string, serve bool) error {
+func run(address string, online, serve bool) error {
 	out := filepath.Join("website", "public")
 	s, err := load(os.DirFS("."), address)
 	if err != nil {
 		return err
 	}
-	s.Version = version
+	if online {
+		if err := s.addOnline(); err != nil {
+			return err
+		}
+	}
 	files, err := s.build()
 	if err != nil {
 		return err

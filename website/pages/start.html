@@ -13,9 +13,9 @@
 <div id="result" role="status"></div>
 </div>
 <svg class="face" viewBox="48 60 416 384" aria-hidden="true">
-<clipPath id="head"><rect x="48" y="84" width="416" height="338" rx="92"/></clipPath>
-<rect class="shadow" x="48" y="106" width="416" height="338" rx="92"/>
-<rect x="48" y="84" width="416" height="338" rx="92" fill="#16171d"/>
+<!-- The head is taller than the picture, so Oopsie comes out of the black part below. -->
+<clipPath id="head"><rect x="48" y="84" width="416" height="500" rx="92"/></clipPath>
+<rect x="48" y="84" width="416" height="500" rx="92" fill="#16171d"/>
 <g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
 <g fill="#16171d"><circle cx="137" cy="250" r="44"/><circle cx="318" cy="279" r="31"/></g>
 <g fill="#fff"><circle cx="152" cy="234" r="14"/><circle cx="328" cy="268" r="10"/></g>
@@ -25,26 +25,35 @@
 </svg>
 </div>
 </section>
+<section class="ink">
+<div class="wide halves show">
+<div>
+<h2>Use it in your terminal</h2>
+<p>Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.</p>
+<!-- page.js turns the link for this computer into a download. -->
+<p class="get">
+{{range .Systems}}<a class="button" href="install/#{{.ID}}" data-system="{{.ID}}" data-file="{{(index .Files 0).URL}}" data-label="{{(index .Files 0).Label}}">{{template "icon" .ID}}<span>{{.Name}}</span></a>
+{{end}}</p>
+<p class="next" hidden>After the download, <a href="install/">install it with one command</a>.</p>
+<p>Then run this in the folder of your project:</p>
+<div class="code"><pre><code>oopsdex dashboard</code></pre></div>
+</div>
+<div class="picture"><img src="dashboard.png" width="1300" height="1002" loading="lazy" alt="The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one."></div>
+</div>
+</section>
 <section class="wide">
-<h2>Or look through all {{len .Site.Errors}} errors</h2>
+<h2>Look through all {{len .Site.Errors}} errors</h2>
 <ul class="counts">
 {{range .Groups}}<li><a href="errors/#{{.ID}}">{{.Title}}<b>{{len .Entries}}</b></a></li>
 {{end}}</ul>
 <p>There are also <a href="security/">{{len .Site.Checks}} security checks</a> that show risky code and how to write it safely.</p>
 </section>
-<section class="ink">
-<div class="wide halves">
-<div>
-<h2>Use it in your terminal</h2>
-<p>Oopsdex is also a small program for Windows, macOS and Linux. It finds the real error in long logs, even without internet.</p>
-<p><a class="button" href="install/">Install Oopsdex</a></p>
-</div>
-<div>
-<p>Explain what a command prints:</p>
-<div class="code"><pre><code>npm run build 2&gt;&amp;1 | oopsdex explain</code></pre></div>
-<p>Look for security problems in your project:</p>
-<div class="code"><pre><code>oopsdex check</code></pre></div>
-</div>
-</div>
+{{with .Site.People}}<section class="wide people">
+<h2>Made by developers like you</h2>
+<ul>
+{{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{.Picture}}" alt="" width="76" height="76" loading="lazy">{{.Name}}</a></li>
+{{end}}<li><a href="https://github.com/ultradevx/oopsdex/contribute"><span class="you" aria-hidden="true">+</span>You?</a></li>
+</ul>
+<p>Did you solve an error today? Add it, and you are here a few minutes after the merge.</p>
 </section>
-{{end}}
+{{end}}{{end}}
