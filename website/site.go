@@ -190,7 +190,11 @@ type page struct {
 	Groups      []group
 	Entry       entry
 	Systems     []system
+	Hint        string // example words for the search in a list
 }
+
+// In says whether the page belongs to a part of the website, like "errors/".
+func (p page) In(part string) bool { return strings.HasPrefix(p.Path, part) }
 
 // build returns every file of the website.
 func (s *site) build() (map[string][]byte, error) {
@@ -215,9 +219,9 @@ func (s *site) build() (map[string][]byte, error) {
 	err := errors.Join(
 		add("index.html", "start.html", page{Title: "Oopsdex: paste your error, get the fix", Groups: groups(s.Errors), Systems: systems,
 			Description: "Paste an error from your app and see what it means and how to fix it. Free and open source."}),
-		add("errors/index.html", "list.html", page{Path: "errors/", Title: "All errors", Groups: groups(s.Errors),
+		add("errors/index.html", "list.html", page{Path: "errors/", Title: "All errors", Groups: groups(s.Errors), Hint: "module, port",
 			Description: fmt.Sprintf("%d errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
-		add("security/index.html", "list.html", page{Path: "security/", Title: "All security checks", Groups: groups(s.Checks),
+		add("security/index.html", "list.html", page{Path: "security/", Title: "All security checks", Groups: groups(s.Checks), Hint: "SQL, HTML",
 			Description: fmt.Sprintf("%d security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
 		add("install/index.html", "install.html", page{Path: "install/", Title: "Install Oopsdex", Systems: systems,
 			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),

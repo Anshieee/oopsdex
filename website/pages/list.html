@@ -1,11 +1,21 @@
 {{define "main"}}
-<section class="top"><div class="wide"><h1>{{.Title}}</h1><p>{{.Description}}</p></div></section>
+<section class="top"><div class="wide">
+<h1>{{.Title}}</h1><p>{{.Description}}</p>
+<!-- Without page.js there is no search, but the languages still work. -->
+<div class="find" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg><input id="find" type="search" autocomplete="off" spellcheck="false" aria-label="Search in all languages" placeholder="Search, like: {{.Hint}}"></div>
+</div></section>
 <div class="wide lists">
+<nav aria-label="Languages">
+{{range .Groups}}<a href="#{{.ID}}">{{.Title}} <b>{{len .Entries}}</b></a>
+{{end}}</nav>
+<div>
+<p id="found" role="status"></p>
 {{range .Groups}}<section id="{{.ID}}">
 <h2>{{.Title}}</h2>
 <ul class="entries">
-{{range .Entries}}<li><a href="{{$.Root}}{{.Path}}/">{{.Title}}</a>{{with .Message}}<code>{{.}}</code>{{end}}</li>
+{{range .Entries}}<li><a href="{{$.Root}}{{.Path}}/">{{.Title}}{{with .Message}}<code>{{.}}</code>{{end}}</a></li>
 {{end}}</ul>
 </section>
 {{end}}</div>
+</div>
 {{end}}

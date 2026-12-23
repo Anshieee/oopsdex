@@ -52,6 +52,61 @@ choose(own);
 choose(location.hash.slice(1));
 addEventListener("hashchange", () => choose(location.hash.slice(1)));
 
+// The lists: the address says which language is shown (#php) or what is searched (?find=port),
+// so links and the back button work.
+const find = document.getElementById("find");
+if (find) {
+  const lists = document.querySelector(".lists");
+  const languages = [...lists.querySelectorAll("nav a")];
+  const sections = [...lists.querySelectorAll("section")];
+  const found = document.getElementById("found");
+
+  const show = () => {
+    const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+    lists.classList.toggle("searching", words.length > 0);
+    let count = 0;
+    for (const section of sections) {
+      let hits = 0;
+      for (const item of section.querySelectorAll("li")) {
+        const text = `${section.id} ${section.firstElementChild.textContent} ${item.textContent}`.toLowerCase();
+        item.hidden = !words.every((word) => text.includes(word));
+        if (!item.hidden) hits++;
+      }
+      section.hidden = hits === 0;
+      count += hits;
+    }
+    const chosen = sections.some((section) => `#${section.id}` === location.hash) ? location.hash : `#${sections[0].id}`;
+    for (const link of languages) {
+      if (!words.length && link.hash === chosen) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+    if (!words.length) found.replaceChildren();
+    else if (count) found.replaceChildren(`${count} found in all languages`);
+    else {
+      found.replaceChildren("Nothing found. Try one word less, ", node("a", { href: document.querySelector(".brand").href }, "paste the whole error"),
+        ", or ", node("a", { href: ADD }, "tell us about it"), ".");
+    }
+  };
+
+  find.value = new URLSearchParams(location.search).get("find") ?? "";
+  find.addEventListener("input", () => {
+    const query = find.value.trim() ? `?${new URLSearchParams({ find: find.value.trim() })}` : "";
+    history.replaceState(null, "", location.pathname + query + location.hash);
+    show();
+  });
+  // Choosing a language ends the search.
+  for (const link of languages) {
+    link.addEventListener("click", () => {
+      find.value = "";
+      history.replaceState(null, "", location.pathname + location.hash);
+      show();
+    });
+  }
+  addEventListener("hashchange", show);
+  find.parentElement.hidden = false;
+  show();
+}
+
 const form = document.getElementById("search");
 if (form) {
   const text = document.getElementById("text");
@@ -82,6 +137,22 @@ if (form) {
           node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."),
       );
     }
+  });
+
+  // Oopsie looks at the mouse, and at the text while somebody types.
+  const face = document.querySelector(".face");
+  const look = (x, y) => {
+    face.style.setProperty("--x", Math.max(-1, Math.min(1, x)));
+    face.style.setProperty("--y", Math.max(-1, Math.min(0.25, y)));
+  };
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const box = face.getBoundingClientRect();
+    look((event.clientX - box.left - box.width / 2) / 420, (event.clientY - box.bottom) / 260);
+  });
+  text.addEventListener("input", () => {
+    const line = text.value.slice(0, text.selectionStart).split("\n").pop();
+    look(Math.min(line.length, 70) / 35 - 1, 0.25);
   });
 
   // Enter searches, like in a search box. Shift+Enter makes a new line.

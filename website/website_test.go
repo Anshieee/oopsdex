@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/xml"
+	"fmt"
 	"io"
 	"os"
 	"path"
@@ -158,6 +159,31 @@ func TestSharedLinks(t *testing.T) {
 	}
 	if strings.Contains(string(files["404.html"]), "og:") {
 		t.Error("404.html must not look like a page to share")
+	}
+}
+
+// TestLists checks that every language and every entry can be reached from a list, and
+// that the menu shows where the reader is.
+func TestLists(t *testing.T) {
+	s, files := buildSite(t)
+	for name, entries := range map[string][]entry{"errors": s.Errors, "security": s.Checks} {
+		page := string(files[name+"/index.html"])
+		for _, g := range groups(entries) {
+			link := fmt.Sprintf(`<a href="#%s">%s <b>%d</b></a>`, g.ID, g.Title, len(g.Entries))
+			if !strings.Contains(page, link) || !strings.Contains(page, `<section id="`+g.ID+`">`) {
+				t.Errorf("%s: the language %s is missing", name, g.Title)
+			}
+		}
+		for _, e := range entries {
+			if !strings.Contains(page, `<li><a href="../`+e.Path+`/">`) {
+				t.Errorf("%s: no link to %s", name, e.Path)
+			}
+		}
+		for _, p := range []string{name + "/", entries[0].Path + "/"} {
+			if html := string(files[p+"index.html"]); !strings.Contains(html, name+`/" aria-current="page">`) || strings.Count(html, "aria-current") != 1 {
+				t.Errorf("%s: the menu doesn't show that this page belongs to %s", p, name)
+			}
+		}
 	}
 }
 

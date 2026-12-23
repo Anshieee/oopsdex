@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: Paste your error">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ff4a36">
+<meta name="theme-color" content="#16171d">
 {{else}}<meta name="robots" content="noindex">
 {{end}}<meta name="color-scheme" content="light dark">
 <link rel="icon" href="{{.Root}}logo.svg">
@@ -30,9 +30,9 @@
 <div class="wide">
 <a class="brand" href="{{.Root}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44">Oopsdex</a>
 <nav aria-label="Main">
-<a href="{{.Root}}errors/">Errors</a>
-<a href="{{.Root}}security/">Security</a>
-<a href="{{.Root}}install/">Install</a>
+<a href="{{.Root}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
+<a href="{{.Root}}security/"{{if .In "security/"}} aria-current="page"{{end}}>Security</a>
+<a href="{{.Root}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>
 <a href="https://discord.gg/KgAMnmDbje">Discord</a>
 <a href="https://github.com/ultradevx/oopsdex">GitHub</a>
 </nav>
