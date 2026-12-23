@@ -1,26 +1,40 @@
 name: Release
 
-# Push a tag to publish a release:
-#   git tag v0.1.0 && git push origin v0.1.0
+# Two ways to publish a release:
+#   - On GitHub: Actions > Release > Run workflow, then type a version.
+#   - In a terminal: git tag v0.1.0 && git push origin v0.1.0
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version, like v0.1.0
+        required: true
 
 permissions:
   contents: write
 
+# Never publish two releases at the same time.
+concurrency: release
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check the version
+        run: ./scripts/check-version.sh "$VERSION"
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - run: go test ./...
       - name: Build for every system
-        run: ./scripts/build-release.sh "$GITHUB_REF_NAME"
+        run: ./scripts/build-release.sh "$VERSION"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+        # Creates the tag too, if it doesn't exist yet.
+        run: gh release create "$VERSION" dist/* --target "$GITHUB_SHA" --generate-notes
