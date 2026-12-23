@@ -4,6 +4,7 @@ package explain
 import (
 	"bytes"
 	"io"
+	"regexp"
 	"sort"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -95,13 +96,19 @@ func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
 var errorWords = [][]byte{
 	[]byte("error"), []byte("Error"), []byte("ERR"), []byte("xception"),
 	[]byte("fatal"), []byte("Fatal"), []byte("FATAL"), []byte("panic:"),
+	[]byte("SQLSTATE"),
 }
 
+// missingClass is PHP's message without the word "Error" in front of it. Only "not
+// found" would be too much: healthy logs say that too.
+var missingClass = regexp.MustCompile(`Class \S+ not found`)
+
+// looksLikeError has a copy for the Discord bot and the website in bot/search.js.
 func looksLikeError(line []byte) bool {
 	for _, w := range errorWords {
 		if bytes.Contains(line, w) {
 			return true
 		}
 	}
-	return false
+	return missingClass.Match(line)
 }

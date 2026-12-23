@@ -37,6 +37,22 @@ test("reads a real log", () => {
     { findings: [], unknown: ["TypeError: x is wrong"] });
 });
 
+// internal/explain/explain_test.go has the same lines.
+test("sees an error that was pasted without a word like \"error\"", () => {
+  const unknown = (line) => explain(line, []).unknown;
+  for (const line of [
+    "SQLSTATE[42S02]: Base table or view not found: 1146 Table 'app.posts' doesn't exist",
+    'Class "App\\Models\\Post" not found',
+    "Class 'App\\Post' not found",
+    "Class AppModelsPost not found",
+  ]) assert.deepEqual(unknown(line), [line]);
+  for (const line of [
+    "GET /missing 404 Not Found",
+    'cache key "posts" not found',
+    'Class "App\\Models\\Post" loaded',
+  ]) assert.deepEqual(unknown(line), []);
+});
+
 test("leaves comments and ignored code alone", () => {
   const code = "User::create($request->all());";
   assert.equal(check(code, "php", checks).length, 1);

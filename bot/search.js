@@ -36,7 +36,10 @@ function find(entry, line) {
   return -1;
 }
 
-const ERROR_WORDS = ["error", "Error", "ERR", "xception", "fatal", "Fatal", "FATAL", "panic:"];
+// The same as looksLikeError in internal/explain/explain.go.
+const ERROR_WORDS = ["error", "Error", "ERR", "xception", "fatal", "Fatal", "FATAL", "panic:", "SQLSTATE"];
+const MISSING_CLASS = /Class \S+ not found/;
+const looksLikeError = (line) => ERROR_WORDS.some((word) => line.includes(word)) || MISSING_CLASS.test(line);
 
 // explain returns the known errors in the order they appear. If there are none,
 // unknown has up to three lines that look like an error.
@@ -49,7 +52,7 @@ export function explain(text, errors) {
       const at = find(entry, line);
       if (at >= 0) found.set(entry, line.slice(at));
     }
-    if (ERROR_WORDS.some((word) => line.includes(word))) unknown.add(line.trim());
+    if (looksLikeError(line)) unknown.add(line.trim());
   }
   return {
     findings: [...found].map(([entry, line]) => ({ entry, line })),

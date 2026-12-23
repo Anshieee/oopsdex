@@ -46,3 +46,25 @@ func TestLogUnknownErrors(t *testing.T) {
 		t.Errorf("got %+v", report.Unknown)
 	}
 }
+
+// Frameworks add a word like "ERROR" in front of these messages, but it is missing
+// when somebody pastes only the message. bot/bot.test.js has the same lines.
+func TestLogUnknownErrorsWithoutErrorWord(t *testing.T) {
+	for line, want := range map[string]bool{
+		`SQLSTATE[42S02]: Base table or view not found: 1146 Table 'app.posts' doesn't exist`: true,
+		`Class "App\Models\Post" not found`:                                                   true,
+		`Class 'App\Post' not found`:                                                          true, // PHP 7
+		`Class AppModelsPost not found`:                                                       true, // a shell removes the quotes and backslashes
+		`GET /missing 404 Not Found`:                                                          false,
+		`cache key "posts" not found`:                                                         false,
+		`Class "App\Models\Post" loaded`:                                                      false,
+	} {
+		report, err := Log(strings.NewReader(line), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(report.Unknown) == 1; got != want {
+			t.Errorf("%s: looks like an error: got %v, want %v", line, got, want)
+		}
+	}
+}
