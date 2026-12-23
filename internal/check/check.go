@@ -3,14 +3,35 @@ package check
 
 import (
 	"bytes"
+	"slices"
+	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/project"
 )
 
-// Languages is what the handbook has checks for.
-const Languages = "PHP, JavaScript, TypeScript, Python, Go and Rust"
+// Languages names what the checks can read, like "Go, JavaScript and PHP". It goes by their
+// folders, so a check for a new language is enough to add it.
+func Languages(checks []handbook.Check) string {
+	var names []string
+	add := func(name string) {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	for i := range checks {
+		add(handbook.FolderName(strings.Split(checks[i].ID, "/")[1])) // after "security/"
+		if checks[i].Reads("app.ts") {
+			add("TypeScript") // it has no folder, because the checks for JavaScript read it too
+		}
+	}
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	last := len(names) - 1
+	return strings.Join(names[:last], ", ") + " and " + names[last]
+}
 
 // Finding is one possible problem, with every place where it was found.
 type Finding struct {

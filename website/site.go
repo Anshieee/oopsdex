@@ -68,7 +68,7 @@ func (e entry) Labels() []string {
 	var out []string
 	parts := strings.Split(e.Path, "/")
 	for _, folder := range parts[1 : len(parts)-1] {
-		out = append(out, name(folder))
+		out = append(out, handbook.FolderName(folder))
 	}
 	return out
 }
@@ -81,19 +81,6 @@ type group struct {
 	ID      string
 	Title   string
 	Entries []entry
-}
-
-// Folders whose name isn't just the word with a capital letter.
-var names = map[string]string{
-	"js": "JavaScript", "node": "Node.js", "npm": "npm", "php": "PHP", "dotnet": ".NET",
-	"nextjs": "Next.js", "vue": "Vue", "ts": "TypeScript", "fastapi": "FastAPI",
-}
-
-func name(folder string) string {
-	if n, ok := names[folder]; ok {
-		return n
-	}
-	return strings.ToUpper(folder[:1]) + folder[1:]
 }
 
 func load(files fs.FS, url string) (*site, error) {
@@ -181,7 +168,7 @@ func groups(entries []entry) []group {
 			i++
 		}
 		if i == len(out) {
-			out = append(out, group{ID: id, Title: name(id)})
+			out = append(out, group{ID: id, Title: handbook.FolderName(id)})
 		}
 		out[i].Entries = append(out[i].Entries, e)
 	}

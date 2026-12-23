@@ -309,7 +309,7 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	}
 	if report.Files == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
-		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s", folder, check.Languages)
+		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s", folder, check.Languages(checks))
 	}
 	code := exitOK
 	if len(report.Findings) > 0 {

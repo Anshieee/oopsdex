@@ -76,7 +76,7 @@ func Read(root string, entries []handbook.Entry, checks []handbook.Check) Data {
 	if code, err := check.Project(root, checks); err != nil {
 		data.Security = unreadable(err)
 	} else {
-		data.Security = securityTab(code)
+		data.Security = securityTab(code, checks)
 	}
 	return data
 }
@@ -200,7 +200,7 @@ func errorsTab(r explain.ProjectReport) Tab {
 	return tab
 }
 
-func securityTab(r check.Report) Tab {
+func securityTab(r check.Report, checks []handbook.Check) Tab {
 	var tab Tab
 	for _, f := range r.Findings {
 		first := f.Places[0]
@@ -231,7 +231,7 @@ func securityTab(r check.Report) Tab {
 		// Not "no problems found": a wrong folder must not look like good news.
 		tab.notes = []block{
 			{heading, "Found no code to check"},
-			{paragraphs, "Oopsdex knows " + check.Languages + ". Tests and installed packages are left out."},
+			{paragraphs, "Oopsdex knows " + check.Languages(checks) + ". Tests and installed packages are left out."},
 			{gap, ""},
 			{paragraphs, "Is your project in another folder? Close the dashboard with q and give its path: `oopsdex dashboard path/to/project`"},
 		}

@@ -226,7 +226,7 @@ func TestEmptyStates(t *testing.T) {
 	s := open(t, 90, 30, nil)
 	wantText(t, s, "Errors (0)", "No log files found", "storage/logs", "npm-debug.log", "oopsdex explain path/to/error.log")
 	press(s, KeyEnter, KeyDown, KeyTab)
-	wantText(t, s, "Security (0)", "Found no code to check", "PHP, JavaScript")
+	wantText(t, s, "Security (0)", "Found no code to check", "JavaScript, TypeScript")
 
 	s = open(t, 90, 30, map[string]string{"app.log": "all good\n"})
 	wantText(t, s, "No errors found", "Read 1 log")

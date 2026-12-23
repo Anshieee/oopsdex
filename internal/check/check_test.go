@@ -96,6 +96,32 @@ func TestCommentsAndIgnore(t *testing.T) {
 	}
 }
 
+// TestLanguages checks that a file in the handbook is enough to add a language.
+func TestLanguages(t *testing.T) {
+	checks, err := handbook.LoadChecks(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cobol := handbook.Check{ID: "security/cobol/sql-injection", Files: []string{"*.cbl"}}
+	php := handbook.Check{ID: "security/php/laravel/mass-assignment", Files: []string{"*.php"}}
+
+	text := Languages(append(checks, cobol))
+	for _, want := range []string{"JavaScript, TypeScript, ", "PHP", "Python", "Go", "Rust", " and Cobol"} {
+		if strings.Count(text, want) != 1 {
+			t.Errorf("%q must have %q once", text, want)
+		}
+	}
+	for want, checks := range map[string][]handbook.Check{
+		"":              nil,
+		"Cobol":         {cobol, cobol},
+		"Cobol and PHP": {cobol, php},
+	} {
+		if got := Languages(checks); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
 func TestProjectMissingFolder(t *testing.T) {
 	if _, err := Project(filepath.Join(t.TempDir(), "nope"), nil); err == nil {
 		t.Error("a missing folder must be an error")
