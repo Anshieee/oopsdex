@@ -11,6 +11,8 @@ security check**. Each is one small text file, and you don't need Go for it.
 after you solved one. It writes the file, tests it and asks you before it shares
 anything. Read the result yourself before you agree: your name is on it.
 
+Stuck, or not sure where to start? Ask on [Discord](https://discord.gg/KgAMnmDbje).
+
 ## Adding an error
 
 1. **Check that it's new.** Look in the [`handbook/errors/`](handbook/errors)

@@ -10,6 +10,8 @@ security problems in the code.
 > 🚧 **Early stage.** `oopsdex explain` and `oopsdex check` work, and the handbook
 > is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
+**[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
+
 ## Install
 
 **Download it** (you don't need Go):
