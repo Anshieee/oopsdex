@@ -12,4 +12,8 @@ Thumbs.db
 # Made by "go run ./bot"
 bot/handbook.json
 bot/.wrangler/
+
+# Made by "go run ./website"
+website/public/
+
 node_modules/

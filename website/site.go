@@ -1,0 +1,281 @@
+package main
+
+import (
+	"bytes"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"path"
+	"regexp"
+	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
+)
+
+//go:embed pages
+var pageFiles embed.FS
+
+//go:embed static
+var staticFiles embed.FS
+
+// site is everything the website shows.
+type site struct {
+	files  fs.FS  // the repository
+	url    string // where the website will be, with / at the end
+	Errors []entry
+	Checks []entry
+}
+
+// entry is the page of one error or one security check.
+type entry struct {
+	Path      string // like "errors/php/laravel/missing-app-key"
+	Title     string
+	Message   string // the part of an error that is always the same
+	Example   string
+	WhyTitle  string // "Cause" or "Risk"
+	Why       template.HTML
+	Fix       template.HTML
+	Unsafe    []string // code that a security check finds
+	Safe      []string
+	Links     []string
+	TestedOn  string // like "Laravel 13.49.0, PHP 8.3.6"
+	Evidence  bool
+	Summary   string // for search engines
+	matchText []string
+}
+
+// Labels are the names of an entry's folders, like PHP and Laravel.
+func (e entry) Labels() []string {
+	var out []string
+	parts := strings.Split(e.Path, "/")
+	for _, folder := range parts[1 : len(parts)-1] {
+		out = append(out, name(folder))
+	}
+	return out
+}
+
+// IsCheck says whether it is a security check.
+func (e entry) IsCheck() bool { return strings.HasPrefix(e.Path, "security/") }
+
+// group is all entries of one language.
+type group struct {
+	ID      string
+	Title   string
+	Entries []entry
+}
+
+// Folders whose name isn't just the word with a capital letter.
+var names = map[string]string{
+	"js": "JavaScript", "node": "Node.js", "npm": "npm", "php": "PHP", "dotnet": ".NET",
+	"nextjs": "Next.js", "vue": "Vue", "ts": "TypeScript", "fastapi": "FastAPI",
+}
+
+func name(folder string) string {
+	if n, ok := names[folder]; ok {
+		return n
+	}
+	return strings.ToUpper(folder[:1]) + folder[1:]
+}
+
+func load(files fs.FS, url string) (*site, error) {
+	errs, err := handbook.LoadErrors(files)
+	if err != nil {
+		return nil, err
+	}
+	checks, err := handbook.LoadChecks(files)
+	if err != nil {
+		return nil, err
+	}
+	s := &site{files: files, url: url}
+	for _, e := range errs {
+		p := entry{Path: "errors/" + e.ID, Title: e.Title, Example: e.Examples[0], WhyTitle: "Cause",
+			Why: markdown(e.Cause), Fix: markdown(e.Fix), Links: e.Links, Summary: summary(e.Cause)}
+		for _, pattern := range e.Patterns {
+			p.matchText = append(p.matchText, pattern.String())
+		}
+		p.Message = message(p.matchText, p.Example)
+		if err := s.addEvidence(&p, e.ID); err != nil {
+			return nil, err
+		}
+		s.Errors = append(s.Errors, p)
+	}
+	for _, c := range checks {
+		p := entry{Path: c.ID, Title: c.Title, Example: c.Unsafe[0], WhyTitle: "Risk", Why: markdown(c.Risk),
+			Fix: markdown(c.Fix), Unsafe: c.Unsafe, Safe: c.Safe, Links: c.Links, Summary: summary(c.Risk)}
+		if err := s.addEvidence(&p, c.ID); err != nil {
+			return nil, err
+		}
+		s.Checks = append(s.Checks, p)
+	}
+	return s, nil
+}
+
+// message returns what the patterns find in the example, without the parts around it
+// that are different for everybody.
+func message(patterns []string, example string) string {
+	for _, p := range patterns {
+		if m := regexp.MustCompile(p).FindString(example); m != "" {
+			return strings.TrimRight(m, " :[('\"")
+		}
+	}
+	return example
+}
+
+var tested = regexp.MustCompile(`(?m)^Tested on [0-9-]+ with (.+)\.$`)
+
+func (s *site) addEvidence(e *entry, id string) error {
+	data, err := fs.ReadFile(s.files, "labs/evidence/"+id+".md")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	e.Evidence = true
+	if m := tested.FindSubmatch(data); m != nil {
+		e.TestedOn = string(m[1])
+	}
+	return nil
+}
+
+// summary makes one line of plain text for search engines, which show about 160 characters.
+func summary(text string) string {
+	words := strings.Fields(strings.ReplaceAll(text, "`", ""))
+	out := ""
+	for _, w := range words {
+		if len(out)+len(w) > 155 {
+			return out + " …"
+		}
+		out = strings.TrimSpace(out + " " + w)
+	}
+	return out
+}
+
+// groups sorts entries by language. The largest group comes first.
+func groups(entries []entry) []group {
+	var out []group
+	for _, e := range entries {
+		id := strings.Split(e.Path, "/")[1]
+		i := 0
+		for i < len(out) && out[i].ID != id {
+			i++
+		}
+		if i == len(out) {
+			out = append(out, group{ID: id, Title: name(id)})
+		}
+		out[i].Entries = append(out[i].Entries, e)
+	}
+	for i := range out {
+		for j := i; j > 0 && len(out[j].Entries) > len(out[j-1].Entries); j-- {
+			out[j], out[j-1] = out[j-1], out[j]
+		}
+	}
+	return out
+}
+
+// page is what a template gets.
+type page struct {
+	Site        *site
+	Path        string // where the page is, like "errors/"; empty for the start page
+	Root        string // the way from there to the start page, like "../"
+	URL         string // its full address
+	Title       string
+	Description string
+	Groups      []group
+	Entry       entry
+}
+
+// build returns every file of the website.
+func (s *site) build() (map[string][]byte, error) {
+	files := map[string][]byte{}
+	add := func(name, template string, p page) error {
+		p.Site, p.URL = s, s.url+p.Path
+		if p.Root == "" {
+			p.Root = strings.Repeat("../", strings.Count(p.Path, "/"))
+		}
+		if p.Root == "" {
+			p.Root = "./"
+		}
+		data, err := render(template, p)
+		files[name] = data
+		return err
+	}
+
+	err := errors.Join(
+		add("index.html", "start.html", page{Title: "Oopsdex: paste your error, get the fix", Groups: groups(s.Errors),
+			Description: "Paste an error from your app and see what it means and how to fix it. Free and open source."}),
+		add("errors/index.html", "list.html", page{Path: "errors/", Title: "All errors", Groups: groups(s.Errors),
+			Description: fmt.Sprintf("%d errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
+		add("security/index.html", "list.html", page{Path: "security/", Title: "All security checks", Groups: groups(s.Checks),
+			Description: fmt.Sprintf("%d security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
+		// GitHub shows it for every wrong address, so it needs full links.
+		add("404.html", "missing.html", page{Root: s.url, Title: "This page doesn't exist"}),
+	)
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		title := e.Title
+		if e.Message != "" && len(e.Message) <= 90 {
+			title = e.Message // people search for the message
+		}
+		err = errors.Join(err, add(e.Path+"/index.html", "entry.html",
+			page{Path: e.Path + "/", Title: title, Description: e.Summary, Entry: e}))
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if files["search.json"], err = s.searchData(); err != nil {
+		return nil, err
+	}
+	// The search is the one that our Discord bot uses.
+	for name, from := range map[string]string{"search.js": "bot/search.js", "logo.svg": "docs/logo.svg"} {
+		if files[name], err = fs.ReadFile(s.files, from); err != nil {
+			return nil, err
+		}
+	}
+	err = fs.WalkDir(staticFiles, "static", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		files[strings.TrimPrefix(name, "static/")], err = staticFiles.ReadFile(name)
+		return err
+	})
+	return files, err
+}
+
+// searchData is what the box on the start page needs to know about each error.
+func (s *site) searchData() ([]byte, error) {
+	type item struct {
+		Path  string   `json:"path"`
+		Title string   `json:"title"`
+		Match []string `json:"match"`
+	}
+	var out struct {
+		Errors []item     `json:"errors"`
+		Checks []struct{} `json:"checks"` // prepare() in search.js expects it
+	}
+	out.Checks = []struct{}{}
+	for _, e := range s.Errors {
+		out.Errors = append(out.Errors, item{e.Path, e.Title, e.matchText})
+	}
+	return json.Marshal(out)
+}
+
+var functions = template.FuncMap{
+	// before and after are the parts of an example around the message.
+	"before": func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
+	"after":  func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
+	"short":  func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
+}
+
+func render(name string, p page) ([]byte, error) {
+	t, err := template.New(path.Base(name)).Funcs(functions).ParseFS(pageFiles, "pages/layout.html", "pages/"+name)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	err = t.ExecuteTemplate(&buf, "layout.html", p)
+	return buf.Bytes(), err
+}

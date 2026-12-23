@@ -1,0 +1,50 @@
+{{define "main"}}
+<section class="hero">
+<div class="wide">
+<div class="ask">
+<h1>Paste your error</h1>
+<!-- method="dialog" never sends the text anywhere, even when page.js doesn't load. -->
+<form method="dialog" id="search">
+<label class="hidden" for="text">Your error or log</label>
+<textarea id="text" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="SQLSTATE[HY000] [2002] Connection refused"></textarea>
+<div class="row"><span>Stays in your browser. Nothing is sent.</span><button>Find the fix</button></div>
+</form>
+<noscript><p class="note">The box needs JavaScript. You can also choose your error from <a href="errors/">the list</a>.</p></noscript>
+<div id="result" role="status"></div>
+</div>
+<svg class="face" viewBox="48 60 416 384" aria-hidden="true">
+<clipPath id="head"><rect x="48" y="84" width="416" height="338" rx="92"/></clipPath>
+<rect class="shadow" x="48" y="106" width="416" height="338" rx="92"/>
+<rect x="48" y="84" width="416" height="338" rx="92" fill="#16171d"/>
+<g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
+<g fill="#16171d"><circle cx="137" cy="250" r="44"/><circle cx="318" cy="279" r="31"/></g>
+<g fill="#fff"><circle cx="152" cy="234" r="14"/><circle cx="328" cy="268" r="10"/></g>
+<g fill="#16171d"><rect x="68" y="134" width="188" height="54" transform="rotate(5 162 232)"/><rect x="268" y="192" width="136" height="42" transform="rotate(-7 336 264)"/></g>
+<path d="M226 378C253 385 283 381 304 359" fill="none" stroke="#fff" stroke-width="21" stroke-linecap="round"/>
+<path d="M346 60L398 60 384 114 424 134 388 188 394 148 342 128z" fill="#ffcf33" stroke="#ffcf33" stroke-width="6" stroke-linejoin="round" clip-path="url(#head)"/>
+</svg>
+</div>
+</section>
+<section class="wide">
+<h2>Or look through all {{len .Site.Errors}} errors</h2>
+<ul class="counts">
+{{range .Groups}}<li><a href="errors/#{{.ID}}">{{.Title}}<b>{{len .Entries}}</b></a></li>
+{{end}}</ul>
+<p>There are also <a href="security/">{{len .Site.Checks}} security checks</a> that show risky code and how to write it safely.</p>
+</section>
+<section class="ink">
+<div class="wide halves">
+<div>
+<h2>Use it in your terminal</h2>
+<p>Oopsdex is also a small program for Windows, macOS and Linux. It finds the real error in long logs, even without internet.</p>
+<p><a class="button" href="https://github.com/ultradevx/oopsdex#install">Install Oopsdex</a></p>
+</div>
+<div>
+<p>Explain what a command prints:</p>
+<div class="code"><pre><code>npm run build 2&gt;&amp;1 | oopsdex explain</code></pre></div>
+<p>Look for security problems in your project:</p>
+<div class="code"><pre><code>oopsdex check</code></pre></div>
+</div>
+</div>
+</section>
+{{end}}

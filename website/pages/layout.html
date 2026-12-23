@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}{{if .Path}} | Oopsdex{{end}}</title>
+{{with .Description}}<meta name="description" content="{{.}}">
+<link rel="canonical" href="{{$.URL}}">
+{{else}}<meta name="robots" content="noindex">
+{{end}}<meta name="color-scheme" content="light dark">
+<link rel="icon" href="{{.Root}}logo.svg">
+<link rel="preload" href="{{.Root}}fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{.Root}}style.css">
+<script type="module" src="{{.Root}}page.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+<div class="wide">
+<a class="brand" href="{{.Root}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44">Oopsdex</a>
+<nav aria-label="Main">
+<a href="{{.Root}}errors/">Errors</a>
+<a href="{{.Root}}security/">Security</a>
+<a href="https://discord.gg/KgAMnmDbje">Discord</a>
+<a href="https://github.com/ultradevx/oopsdex">GitHub</a>
+</nav>
+</div>
+</header>
+<main id="main">
+{{template "main" .}}
+</main>
+<footer>
+<div class="wide">
+<p>Free and open source, written by developers like you. <a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md">Add an error you solved</a>, or <a href="https://discord.gg/KgAMnmDbje">talk to us on Discord</a>.</p>
+<p>No cookies, no ads, no tracking.</p>
+</div>
+</footer>
+</body>
+</html>

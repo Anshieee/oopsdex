@@ -1,0 +1,11 @@
+{{define "main"}}
+<section class="top"><div class="wide"><h1>{{.Title}}</h1><p>{{.Description}}</p></div></section>
+<div class="wide lists">
+{{range .Groups}}<section id="{{.ID}}">
+<h2>{{.Title}}</h2>
+<ul class="entries">
+{{range .Entries}}<li><a href="{{$.Root}}{{.Path}}/">{{.Title}}</a>{{with .Message}}<code>{{.}}</code>{{end}}</li>
+{{end}}</ul>
+</section>
+{{end}}</div>
+{{end}}

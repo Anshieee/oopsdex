@@ -1,0 +1,36 @@
+# The website
+
+It has one page for each error and each security check in the [handbook](../handbook), and a
+box to paste an error. Nobody has to write a page: add an entry to the handbook, and its page
+goes online a few minutes after the merge.
+
+## Work on it
+
+You only need Go. Run this from the main folder:
+
+```sh
+go run ./website -serve   # shows the website on http://localhost:8080
+go test ./website
+```
+
+After a change, stop it with Ctrl+C and start it again.
+
+| File | What is in it |
+| --- | --- |
+| `main.go` | Writes the website into `website/public`, and shows it |
+| `site.go` | Reads the handbook and fills the pages |
+| `markdown.go` | Turns the text of an entry into HTML |
+| `pages/` | The HTML of each kind of page |
+| `static/` | The style, the script and the fonts |
+
+The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). It runs in
+the browser, so what people paste is never sent anywhere. Please keep it that way: no
+tracking, and no files from other websites.
+
+## Publish it
+
+After a merge, [website.yml](../.github/workflows/website.yml) publishes it on GitHub Pages.
+This needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.
+
+The fonts are [Rubik](static/fonts/rubik-LICENSE.txt) and
+[JetBrains Mono](static/fonts/jetbrains-mono-LICENSE.txt), both under the SIL Open Font License.

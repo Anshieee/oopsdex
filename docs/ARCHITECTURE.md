@@ -22,6 +22,7 @@ read something  →  check it against the handbook  →  report what was found
 | `.claude-plugin/` | Lets people install the skills from this repo |
 | `labs/` | Test apps that prove the handbook, and the evidence |
 | `bot/` | Oopsie, the bot of our Discord server |
+| `website/` | Turns the handbook into our website, with one page per entry |
 | `main.go` | Starts the program and builds the handbook into it |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
