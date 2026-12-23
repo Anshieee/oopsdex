@@ -1,0 +1,57 @@
+name: Try the install commands
+on:
+  push:
+    branches: [test/install-commands]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - name: One command
+        shell: ${{ matrix.shell }} {0}
+        run: |
+          curl.exe -fL -o "$env:LOCALAPPDATA\Microsoft\WindowsApps\oopsdex.exe" https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_windows_amd64.exe
+      - name: In a new terminal
+        shell: ${{ matrix.shell }} {0}
+        run: |
+          [Environment]::GetEnvironmentVariable("Path", "User")
+          oopsdex --version
+          oopsdex explain "npm error code ERESOLVE"
+      - name: With the downloaded file
+        shell: ${{ matrix.shell }} {0}
+        run: |
+          mkdir -Force ~\Downloads | Out-Null
+          curl.exe -sfL -o "$HOME\Downloads\oopsdex_windows_amd64.exe" https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_windows_amd64.exe
+          mv -Force ~\Downloads\oopsdex_windows_amd64.exe "$env:LOCALAPPDATA\Microsoft\WindowsApps\oopsdex.exe"
+          oopsdex --version
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, file: oopsdex_linux_amd64 }
+          - { os: ubuntu-24.04-arm, file: oopsdex_linux_arm64 }
+          - { os: macos-latest, file: oopsdex_darwin_arm64 }
+          - { os: macos-15-intel, file: oopsdex_darwin_amd64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: One command
+        run: curl -fL -o /tmp/oopsdex https://github.com/ultradevx/oopsdex/releases/latest/download/${{ matrix.file }} && sudo mkdir -p /usr/local/bin && sudo install /tmp/oopsdex /usr/local/bin/oopsdex
+      - name: In a new terminal
+        run: |
+          which oopsdex
+          oopsdex --version
+          oopsdex explain "npm error code ERESOLVE"
+      - name: With the downloaded file
+        run: |
+          sudo rm /usr/local/bin/oopsdex
+          mkdir -p ~/Downloads
+          curl -sfL -o ~/Downloads/${{ matrix.file }} https://github.com/ultradevx/oopsdex/releases/latest/download/${{ matrix.file }}
+          sudo mkdir -p /usr/local/bin && sudo install ~/Downloads/${{ matrix.file }} /usr/local/bin/oopsdex
+          oopsdex --version
