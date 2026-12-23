@@ -5,9 +5,10 @@ on:
     branches: [main]
   pull_request:
 
-# A new push to a pull request stops the run for the old one.
+# A new push to a pull request stops the run for the old one. On main, every merge
+# has its own group, so it is always tested and never waits for another one.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -45,6 +46,11 @@ jobs:
   test-macos:
     name: test (macos-latest)
     if: github.event_name != 'pull_request'
+    # Its own queue, so waiting for a Mac doesn't hold up the tests above. After
+    # several merges, only the newest one waiting is tested.
+    concurrency:
+      group: ci-macos-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
