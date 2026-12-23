@@ -1,4 +1,4 @@
-package main
+package handbook
 
 import (
 	"os"
@@ -8,21 +8,21 @@ import (
 	"testing/fstest"
 )
 
-func handbook(t testing.TB) []Entry {
+func load(t testing.TB) []Entry {
 	t.Helper()
-	entries, err := loadHandbook(handbookFiles)
+	entries, err := LoadErrors(os.DirFS("../.."))
 	if err != nil {
-		t.Fatalf("problems in errors/:\n%v", err)
+		t.Fatalf("problems in handbook/errors/:\n%v", err)
 	}
 	return entries
 }
 
 var validEntryID = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)+$`)
 
-// TestHandbook checks every file in errors/, so contributors learn about a
+// TestHandbook checks every file in handbook/errors/, so contributors learn about a
 // mistake from CI, with a message that says what to change.
 func TestHandbook(t *testing.T) {
-	entries := handbook(t)
+	entries := load(t)
 	if len(entries) == 0 {
 		t.Fatal("the handbook is empty")
 	}
@@ -50,11 +50,11 @@ func TestHandbook(t *testing.T) {
 				}
 			}
 			for _, ex := range e.Examples {
-				if e.find([]byte(ex)) < 0 {
+				if e.Find([]byte(ex)) < 0 {
 					t.Errorf("no match finds this example: %s", ex)
 				}
 				for j := range entries {
-					if j != i && entries[j].find([]byte(ex)) >= 0 {
+					if j != i && entries[j].Find([]byte(ex)) >= 0 {
 						t.Errorf("this example is also found by %s; make one of the two patterns more specific: %s", entries[j].ID, ex)
 					}
 				}
@@ -69,14 +69,14 @@ func TestHandbook(t *testing.T) {
 }
 
 func TestTemplateIsValid(t *testing.T) {
-	data, err := os.ReadFile("errors/_template.md")
+	data, err := os.ReadFile("../../handbook/errors/_template.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := parseEntry("template", string(data)); err != nil {
-		t.Errorf("errors/_template.md: %v", err)
+	if _, err := Parse("template", string(data)); err != nil {
+		t.Errorf("handbook/errors/_template.md: %v", err)
 	}
-	for _, e := range handbook(t) {
+	for _, e := range load(t) {
 		if strings.Contains(e.ID, "_template") {
 			t.Error("the template must not be part of the handbook")
 		}
@@ -107,7 +107,7 @@ func TestParseEntry(t *testing.T) {
 		"unix":    goodEntry,
 		"windows": strings.ReplaceAll(goodEntry, "\n", "\r\n"),
 	} {
-		e, err := parseEntry("x/y", text)
+		e, err := Parse("x/y", text)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -117,7 +117,7 @@ func TestParseEntry(t *testing.T) {
 		if e.Cause != "Because." || !strings.HasSuffix(e.Fix, "2. Done.") {
 			t.Errorf("%s: body read wrongly: %q, %q", name, e.Cause, e.Fix)
 		}
-		if e.find([]byte("oh, it's broken: 7")) != 4 {
+		if e.Find([]byte("oh, it's broken: 7")) != 4 {
 			t.Errorf("%s: the pattern doesn't work", name)
 		}
 	}
@@ -147,7 +147,7 @@ func TestParseEntryMistakes(t *testing.T) {
 			if text == goodEntry {
 				t.Fatal("the test doesn't change the entry")
 			}
-			_, err := parseEntry("x/y", text)
+			_, err := Parse("x/y", text)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("got error %v, want one that contains %q", err, tt.want)
 			}
@@ -156,10 +156,10 @@ func TestParseEntryMistakes(t *testing.T) {
 }
 
 func TestLoadHandbookReportsAllProblems(t *testing.T) {
-	_, err := loadHandbook(fstest.MapFS{
-		"errors/a/one.md":  {Data: []byte("nothing")},
-		"errors/a/two.md":  {Data: []byte("nothing")},
-		"errors/a/good.md": {Data: []byte(goodEntry)},
+	_, err := LoadErrors(fstest.MapFS{
+		"handbook/errors/a/one.md":  {Data: []byte("nothing")},
+		"handbook/errors/a/two.md":  {Data: []byte("nothing")},
+		"handbook/errors/a/good.md": {Data: []byte(goodEntry)},
 	})
 	if err == nil || !strings.Contains(err.Error(), "one.md") || !strings.Contains(err.Error(), "two.md") {
 		t.Errorf("both broken files should be reported, got %v", err)

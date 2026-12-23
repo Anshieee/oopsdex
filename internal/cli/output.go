@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"encoding/json"
@@ -6,6 +6,9 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/explain"
+	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 const newEntryURL = "https://github.com/ultradevx/oopsdex/issues/new/choose"
@@ -22,7 +25,7 @@ func printReports(w io.Writer, sources []source) {
 	}
 }
 
-func printReport(w io.Writer, r Report) {
+func printReport(w io.Writer, r explain.Report) {
 	for i, f := range r.Findings {
 		if i > 0 {
 			fmt.Fprintln(w)
@@ -49,7 +52,7 @@ func printReport(w io.Writer, r Report) {
 	fmt.Fprintln(w, "(Remove passwords, keys and personal data before you share an error.)")
 }
 
-func where(f Finding) string {
+func where(f explain.Finding) string {
 	if f.Count == 1 {
 		return "line " + thousands(f.FirstLine)
 	}
@@ -57,13 +60,13 @@ func where(f Finding) string {
 		thousands(f.FirstLine), thousands(f.Count), thousands(f.LastLine))
 }
 
-func printEntry(w io.Writer, e *Entry) {
+func printEntry(w io.Writer, e *handbook.Entry) {
 	fmt.Fprintf(w, "%s\n(%s)\n\n", e.Title, e.ID)
 	fmt.Fprintf(w, "   Example: %s\n\n", e.Examples[0])
 	printBody(w, e)
 }
 
-func printBody(w io.Writer, e *Entry) {
+func printBody(w io.Writer, e *handbook.Entry) {
 	fmt.Fprintln(w, "   Cause:")
 	printIndented(w, e.Cause)
 	fmt.Fprintln(w, "\n   Fix:")

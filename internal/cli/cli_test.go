@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -7,12 +7,26 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/ultradevx/oopsdex/internal/explain"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/logs"
 )
+
+func entries(t testing.TB) []handbook.Entry {
+	t.Helper()
+	list, err := handbook.LoadErrors(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return list
+}
 
 // oopsdex runs the program like a user would.
 func oopsdex(stdin string, args ...string) (code int, stdout, stderr string) {
 	var out, errOut bytes.Buffer
-	code = run(args, strings.NewReader(stdin), &out, &errOut)
+	app := App{Handbook: os.DirFS("../.."), Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut}
+	code = app.Run(args)
 	return code, out.String(), errOut.String()
 }
 
@@ -123,16 +137,16 @@ func TestExplainNothingKnown(t *testing.T) {
 
 func TestExplainVeryLongLine(t *testing.T) {
 	msg := "Error: Cannot find module 'x' "
-	line := msg + strings.Repeat("y", 2*maxPiece) + msg
+	line := msg + strings.Repeat("y", 2*logs.MaxPiece) + msg
 	got := explainJSON(t, line)
-	if len(got) != 1 || got[0].Count != 1 || len([]rune(got[0].Text)) != maxExcerpt+1 {
+	if len(got) != 1 || got[0].Count != 1 || len([]rune(got[0].Text)) != explain.MaxExcerpt+1 {
 		t.Errorf("one line should count once and be shortened, got %+v", got)
 	}
 }
 
 func TestListAndShow(t *testing.T) {
 	_, out, _ := oopsdex("", "list")
-	if n := strings.Count(out, "\n"); n != len(handbook(t)) {
+	if n := strings.Count(out, "\n"); n != len(entries(t)) {
 		t.Errorf("list printed %d lines", n)
 	}
 	for _, stack := range []string{"laravel", "php/laravel", "php"} {
@@ -184,12 +198,12 @@ func TestHelpAndVersion(t *testing.T) {
 
 // BenchmarkExplain shows how many MB of ordinary log lines are read per second.
 func BenchmarkExplain(b *testing.B) {
-	entries := handbook(b)
+	list := entries(b)
 	line := "[2026-12-23 11:54:41] production.INFO: Request handled {\"path\":\"/orders/42\",\"status\":200,\"ms\":37,\"user\":1289}\n"
 	log := strings.Repeat(line, 100_000)
 	b.SetBytes(int64(len(log)))
 	for b.Loop() {
-		if _, err := explain(strings.NewReader(log), entries); err != nil {
+		if _, err := explain.Log(strings.NewReader(log), list); err != nil {
 			b.Fatal(err)
 		}
 	}

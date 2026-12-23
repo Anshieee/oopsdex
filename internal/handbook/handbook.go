@@ -1,8 +1,8 @@
-package main
+// Package handbook reads the entries that developers write in handbook/.
+package handbook
 
 import (
 	"bytes"
-	"embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -12,20 +12,17 @@ import (
 	"strings"
 )
 
-// The handbook is built into the program, so it works offline. Files whose
-// name starts with "_" or "." (like errors/_template.md) are left out.
-//
-//go:embed errors
-var handbookFiles embed.FS
+// errorsDir holds the entries that explain error messages.
+const errorsDir = "handbook/errors"
 
 // minLiteral is how much fixed text a pattern must contain. It keeps patterns
 // specific, and that text is also what makes matching fast (see Pattern).
 const minLiteral = 6
 
-// Entry explains one error. It is one file in errors/, described in
+// Entry explains one error. It is one file in handbook/errors/, described in
 // CONTRIBUTING.md.
 type Entry struct {
-	ID       string // path without errors/ and .md, e.g. "php/laravel/missing-app-key"
+	ID       string // path without handbook/errors/ and .md, e.g. "php/laravel/missing-app-key"
 	Title    string
 	Patterns []Pattern
 	Examples []string
@@ -42,24 +39,24 @@ type Pattern struct {
 	literal []byte
 }
 
-// loadHandbook reads every entry in errors/. It reports all broken entries at
-// once, so a contributor doesn't have to fix them one run at a time.
-func loadHandbook(files fs.FS) ([]Entry, error) {
+// LoadErrors reads every entry in handbook/errors/. It reports all broken entries
+// at once, so a contributor doesn't have to fix them one run at a time.
+func LoadErrors(files fs.FS) ([]Entry, error) {
 	var entries []Entry
 	var problems []error
-	err := fs.WalkDir(files, "errors", func(name string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(files, errorsDir, func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || path.Ext(name) != ".md" {
+		if d.IsDir() || path.Ext(name) != ".md" || strings.HasPrefix(d.Name(), "_") {
 			return nil
 		}
 		data, err := fs.ReadFile(files, name)
 		if err != nil {
 			return err
 		}
-		id := strings.TrimSuffix(strings.TrimPrefix(name, "errors/"), ".md")
-		e, err := parseEntry(id, string(data))
+		id := strings.TrimSuffix(strings.TrimPrefix(name, errorsDir+"/"), ".md")
+		e, err := Parse(id, string(data))
 		if err != nil {
 			problems = append(problems, fmt.Errorf("%s: %w", name, err))
 			return nil
@@ -73,9 +70,9 @@ func loadHandbook(files fs.FS) ([]Entry, error) {
 	return entries, errors.Join(problems...)
 }
 
-// parseEntry reads one entry: a header between two "---" lines, then a
+// Parse reads one entry: a header between two "---" lines, then a
 // "## Cause" and a "## Fix" section.
-func parseEntry(id, text string) (Entry, error) {
+func Parse(id, text string) (Entry, error) {
 	e := Entry{ID: id}
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	rest, ok := strings.CutPrefix(text, "---\n")
@@ -236,8 +233,8 @@ func singleQuoted(s string) (string, error) {
 	return inner, nil
 }
 
-// find returns where the entry's error starts in the line, or -1.
-func (e *Entry) find(line []byte) int {
+// Find returns where the entry's error starts in the line, or -1.
+func (e *Entry) Find(line []byte) int {
 	for _, p := range e.Patterns {
 		if !bytes.Contains(line, p.literal) {
 			continue

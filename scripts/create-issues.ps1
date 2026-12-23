@@ -59,7 +59,7 @@ Add **$name** to Oopsdex.
 - JSON (already checked, it works): $page/api/v2/status.json
 - Ideas for detection: $detect
 
-**How to do it:** add one entry to ``services.go`` and run ``go test ./...``. The steps are in [CONTRIBUTING.md](https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-a-service-to-the-outage-check).
+**How to do it:** add one entry to ``internal/outage/services.go`` and run ``go test ./...``. The steps are in [CONTRIBUTING.md](https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-a-service-to-the-outage-check).
 
 Comment below to claim this issue so nobody else works on it at the same time.
 "@

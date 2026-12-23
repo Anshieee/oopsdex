@@ -1,4 +1,4 @@
-package main
+package outage
 
 import (
 	"os"
@@ -24,7 +24,7 @@ func writeFiles(t *testing.T, files map[string]string) string {
 
 func detectedIDs(t *testing.T, root string) map[string]bool {
 	t.Helper()
-	found, err := scan(root)
+	found, err := Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestScanEmptyFolder(t *testing.T) {
 }
 
 func TestScanMissingFolder(t *testing.T) {
-	if _, err := scan(filepath.Join(t.TempDir(), "nope")); err == nil {
+	if _, err := Scan(filepath.Join(t.TempDir(), "nope")); err == nil {
 		t.Error("scanning a folder that does not exist should fail")
 	}
 }

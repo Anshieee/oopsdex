@@ -1,4 +1,4 @@
-package main
+package outage
 
 // Service is one thing Oopsdex can monitor.
 //

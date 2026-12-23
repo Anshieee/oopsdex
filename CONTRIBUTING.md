@@ -8,11 +8,12 @@ text file, and you don't need Go for it.
 
 ## Adding an error
 
-1. **Check that it's new.** Look in the [`errors/`](errors) folder.
-2. **Create a file** `errors/<stack>/<short-name>.md`, for example
-   `errors/php/laravel/missing-app-key.md`. Use only lowercase letters, numbers
+1. **Check that it's new.** Look in the [`handbook/errors/`](handbook/errors)
+   folder.
+2. **Create a file** `handbook/errors/<stack>/<short-name>.md`, for example
+   `handbook/errors/php/laravel/missing-app-key.md`. Use only lowercase letters, numbers
    and dashes. You can do this on GitHub: open the folder, then **Add file**.
-3. **Copy [`errors/_template.md`](errors/_template.md) into it** and fill it in:
+3. **Copy [`_template.md`](handbook/errors/_template.md) into it** and fill it in:
 
    ```markdown
    ---
@@ -68,20 +69,11 @@ don't merge entries that nobody has checked.
 3. Check that everything works:
    ```sh
    go test ./...
-   go run . explain testdata/laravel.log
+   go run . explain internal/cli/testdata/laravel.log
    ```
 
-Where things are:
-
-| File | What it does |
-| --- | --- |
-| `errors/` | The handbook |
-| `handbook.go` | Reads and checks the entries |
-| `reader.go` | Reads logs of any size and encoding |
-| `explain.go` | Finds known errors in a log |
-| `output.go` | Prints the results |
-| `main.go` | The commands |
-| `status.go`, `scan.go`, `services.go` | The outage check |
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows where things are, the rules we
+follow and what is planned.
 
 ## Making a change
 
@@ -101,7 +93,7 @@ Where things are:
    `https://status.example.com/api/v2/status.json` in your browser. If you see
    JSON with `"status":{"indicator":...}`, it works with Oopsdex. If not, say so
    in the issue, because that service needs a new checker (a bigger task).
-3. **Add one entry to `services.go`:**
+3. **Add one entry to `internal/outage/services.go`:**
    ```go
    {
        ID: "example", Name: "Example", Page: "https://status.example.com",

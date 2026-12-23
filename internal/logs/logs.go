@@ -1,4 +1,5 @@
-package main
+// Package logs reads log files of any size and encoding, line by line.
+package logs
 
 import (
 	"bufio"
@@ -9,25 +10,25 @@ import (
 	"unicode/utf8"
 )
 
-// maxPiece is the most text handled at once. A longer line (some logs put
+// MaxPiece is the most text handled at once. A longer line (some logs put
 // megabytes on one line) is read in pieces, so memory use stays small.
-const maxPiece = 64 * 1024
+const MaxPiece = 64 * 1024
 
-// eachLine calls fn for every line of a log, without loading the whole log
+// EachLine calls fn for every line of a log, without loading the whole log
 // into memory. Pieces of one very long line share a line number. The slice is
 // only valid during the call.
-func eachLine(r io.Reader, fn func(number int, line []byte)) error {
-	br := bufio.NewReaderSize(r, maxPiece)
+func EachLine(r io.Reader, fn func(number int, line []byte)) error {
+	br := bufio.NewReaderSize(r, MaxPiece)
 	bom, _ := br.Peek(3)
 	switch {
 	case bytes.HasPrefix(bom, []byte{0xEF, 0xBB, 0xBF}):
 		br.Discard(3)
 	case bytes.HasPrefix(bom, []byte{0xFF, 0xFE}): // what ">" writes in Windows PowerShell
 		br.Discard(2)
-		br = bufio.NewReaderSize(&utf16Reader{src: br}, maxPiece)
+		br = bufio.NewReaderSize(&utf16Reader{src: br}, MaxPiece)
 	case bytes.HasPrefix(bom, []byte{0xFE, 0xFF}):
 		br.Discard(2)
-		br = bufio.NewReaderSize(&utf16Reader{src: br, bigEndian: true}, maxPiece)
+		br = bufio.NewReaderSize(&utf16Reader{src: br, bigEndian: true}, MaxPiece)
 	}
 
 	number := 1

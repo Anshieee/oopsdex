@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 gh label create "new error" --color "D93F0B" --description "Add an error to the handbook" --force
 gh label create "good first issue" --color "7057FF" --description "Good for newcomers" --force
 
-# File to create in errors/ | the error message
+# File to create in handbook/errors/ | the error message
 $errors = @(
     @("php/laravel/class-not-found",            'Class "App\Models\Post" not found'),
     @("php/laravel/view-not-found",             'View [posts.index] not found.'),
@@ -47,7 +47,7 @@ Add this error to the handbook:
 $message
 ``````
 
-**How to do it (no Go needed):** create ``errors/$path.md``. The steps are in [CONTRIBUTING.md](https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-an-error).
+**How to do it (no Go needed):** create ``handbook/errors/$path.md``. The steps are in [CONTRIBUTING.md](https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-an-error).
 
 Please only take this one if you have solved this error yourself or can try the fix. Comment below to claim it, so nobody else works on it at the same time.
 "@ | Set-Content -Path $bodyFile -Encoding utf8

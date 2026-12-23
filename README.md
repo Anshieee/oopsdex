@@ -1,10 +1,11 @@
 # Oopsdex
 
-**A community-written handbook of error messages from every stack.**
+**Find out what is wrong with your app, why, and how to fix it.**
 
-Laravel, Django, Node, Docker, Go… Each error gets a short explanation of
-its cause and how to fix it. Paste an error, or point Oopsdex at a log, and
-get the answer.
+Oopsdex is a handbook of problems written by developers, for every stack:
+Laravel, Django, Node, Docker, Go, Rust… Point it at a log or paste an error, and
+get the cause and the fix. Checks for security problems in your code are
+[next](#roadmap).
 
 > 🚧 **Early stage.** `oopsdex explain` works, and the handbook is small but
 > growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
@@ -97,7 +98,7 @@ Oopsdex's knowledge lives in small, reviewed files in this repo, organized
 by stack, like [tldr-pages](https://github.com/tldr-pages/tldr):
 
 ```
-errors/
+handbook/errors/
   php/laravel/sqlstate-2002-connection-refused.md
   php/composer/requirements-could-not-be-resolved.md
   python/module-not-found.md
@@ -108,7 +109,7 @@ errors/
 
 Each file describes one error: the message, its cause and the fix. For
 example, see
-[missing-app-key.md](errors/php/laravel/missing-app-key.md?plain=1).
+[missing-app-key.md](handbook/errors/php/laravel/missing-app-key.md?plain=1).
 
 **You don't need to know Go to contribute.** Hit an error at work and solved
 it? Add an entry so the next developer doesn't lose the same hours. Laravel
@@ -119,24 +120,28 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 
 ## Roadmap
 
-- [x] Entry format and contributor guide
-- [ ] The first 50 entries (22 so far) across Laravel, PHP, Node/npm, Python, Docker and Go
-- [x] `oopsdex explain`: find and explain errors in a log file, piped output or a pasted error
-- [x] Reading huge log files
-- [x] Downloads for people without Go
-- [ ] Hide secrets and personal data when sharing an excerpt
-- [ ] Translations of entries
-- [ ] Integrations: VS Code, GitHub Actions, popular log viewers
-- [ ] Outage check: when an error involves an external service (npm, Docker Hub, Stripe…), check its status page. An early prototype is already in this repo.
+**Works today**
 
-### Future ideas (not planned yet)
+- [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
+- [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
+- [x] Downloads for Windows, macOS and Linux
 
-- **Security checks.** Oopsdex would read your project's code (for example a
-  Laravel app) and point out common vulnerabilities such as SQL injection,
-  explaining each one the same way as errors: what the risk is, where it is in
-  your code, and how to fix it. Like errors, the checks would be written by
-  the community, one reviewed file per vulnerability pattern for each stack.
+**Next, in this order**
 
+- [ ] `oopsdex check`: reads your project's code and shows possible security
+  problems, like SQL injection, with the risk and the fix. The checks are
+  handbook files too, so anyone can add one.
+- [ ] A real test app for each framework, which proves that every error and fix is
+  true: Laravel, Node.js and React, Django, Go, and Rust
+- [ ] `oopsdex dashboard`: errors and security problems in one terminal screen
+- [ ] `oopsdex watch`: shows your app's requests and responses while you develop,
+  and marks unknown destinations
+- [ ] A website with one page per error
+
+**Later:** translations, hiding secrets when you share a log, and integrations with
+VS Code and GitHub Actions.
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it all fits together.
 Have an opinion on what should come first? Tell us in
 [Discussions](../../discussions).
 

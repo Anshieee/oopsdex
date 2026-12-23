@@ -1,4 +1,6 @@
-package main
+// Package outage finds the cloud services a project depends on (scan.go) and
+// asks their public status pages whether they are down.
+package outage
 
 import (
 	"encoding/json"
@@ -9,9 +11,6 @@ import (
 	"sync"
 	"time"
 )
-
-// The outage check: finds the cloud services a project depends on (scan.go)
-// and asks their public status pages whether they are down.
 
 // Result is what we found for one service.
 type Result struct {
@@ -31,7 +30,7 @@ type statusResponse struct {
 
 var client = &http.Client{Timeout: 10 * time.Second}
 
-func check(s Service) Result {
+func checkOne(s Service) Result {
 	resp, err := client.Get(s.Page + "/api/v2/status.json")
 	if err != nil {
 		return Result{Name: s.Name, Indicator: "error", Description: "could not reach status page"}
@@ -48,15 +47,15 @@ func check(s Service) Result {
 	return Result{Name: s.Name, Indicator: data.Status.Indicator, Description: data.Status.Description}
 }
 
-// checkAll checks every service at the same time, so it stays fast.
-func checkAll(list []Detection) []Result {
+// Check checks every service at the same time, so it stays fast.
+func Check(list []Detection) []Result {
 	results := make([]Result, len(list))
 	var wg sync.WaitGroup
 	for i, d := range list {
 		wg.Add(1)
 		go func(i int, d Detection) {
 			defer wg.Done()
-			results[i] = check(d.Service)
+			results[i] = checkOne(d.Service)
 			results[i].Reason = d.Reason
 		}(i, d)
 	}
@@ -64,8 +63,8 @@ func checkAll(list []Detection) []Result {
 	return results
 }
 
-// allServices wraps every known service as a Detection with no reason.
-func allServices() []Detection {
+// AllServices wraps every known service as a Detection with no reason.
+func AllServices() []Detection {
 	list := make([]Detection, len(services))
 	for i, s := range services {
 		list[i] = Detection{Service: s}
@@ -86,7 +85,8 @@ func icon(indicator string) string {
 	}
 }
 
-func printResults(w io.Writer, results []Result) (anyDown bool) {
+// Print shows the results and reports whether a service is down.
+func Print(w io.Writer, results []Result) (anyDown bool) {
 	for _, r := range results {
 		fmt.Fprintf(w, "%s %-20s %s\n", icon(r.Indicator), r.Name, r.Description)
 		if r.Indicator == "major" || r.Indicator == "critical" {
@@ -114,12 +114,12 @@ var page = template.Must(template.New("page").Parse(`<!DOCTYPE html>
 {{else}}<p>No services detected in this project.</p>{{end}}
 </body></html>`))
 
-// serve runs the dashboard. It listens on this computer only, not the network.
-func serve(title string, list []Detection, stdout io.Writer) error {
+// Serve runs the dashboard. It listens on this computer only, not the network.
+func Serve(title string, list []Detection, stdout io.Writer) error {
 	const addr = "localhost:8080"
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		page.Execute(w, map[string]any{"Title": title, "Results": checkAll(list)})
+		page.Execute(w, map[string]any{"Title": title, "Results": Check(list)})
 	})
 	fmt.Fprintf(stdout, "Dashboard running at http://%s  (Ctrl+C to stop)\n", addr)
 	return http.ListenAndServe(addr, mux)

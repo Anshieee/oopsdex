@@ -1,4 +1,4 @@
-package main
+package logs
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 
 func readLines(t *testing.T, data []byte) (lines []string, numbers []int) {
 	t.Helper()
-	err := eachLine(bytes.NewReader(data), func(n int, line []byte) {
+	err := EachLine(bytes.NewReader(data), func(n int, line []byte) {
 		lines = append(lines, string(line))
 		numbers = append(numbers, n)
 	})
@@ -57,7 +57,7 @@ func TestEachLineCutOffUTF16(t *testing.T) {
 }
 
 func TestEachLineVeryLongLine(t *testing.T) {
-	long := strings.Repeat("x", 3*maxPiece+10)
+	long := strings.Repeat("x", 3*MaxPiece+10)
 	lines, numbers := readLines(t, []byte(long+"\nnext"))
 	if strings.Join(lines[:len(lines)-1], "") != long {
 		t.Error("text of the long line got lost")
@@ -68,7 +68,7 @@ func TestEachLineVeryLongLine(t *testing.T) {
 }
 
 func TestEachLineReadError(t *testing.T) {
-	if err := eachLine(iotest.ErrReader(iotest.ErrTimeout), func(int, []byte) {}); err == nil {
+	if err := EachLine(iotest.ErrReader(iotest.ErrTimeout), func(int, []byte) {}); err == nil {
 		t.Error("a failing read should be reported")
 	}
 }

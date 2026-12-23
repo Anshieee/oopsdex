@@ -1,4 +1,4 @@
-package main
+package outage
 
 import (
 	"io/fs"
@@ -30,8 +30,8 @@ type Detection struct {
 	Reason  string
 }
 
-// scan walks a project folder and returns the services it depends on.
-func scan(root string) ([]Detection, error) {
+// Scan walks a project folder and returns the services it depends on.
+func Scan(root string) ([]Detection, error) {
 	reasons := map[string]string{} // service ID -> first reason found
 
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

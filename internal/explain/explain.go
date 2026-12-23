@@ -1,20 +1,24 @@
-package main
+// Package explain finds the errors in a log that the handbook knows.
+package explain
 
 import (
 	"bytes"
 	"io"
 	"sort"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/logs"
 )
 
 const (
-	maxExcerpt = 160 // characters of the user's log shown per error
+	MaxExcerpt = 160 // characters of the user's log shown per error
 	maxUnknown = 3   // unexplained error lines shown when nothing matched
 )
 
 // Finding is one known error in a log. The same error usually repeats many
 // times, so repeats are counted instead of listed.
 type Finding struct {
-	Entry     *Entry
+	Entry     *handbook.Entry
 	Text      string // the error as it appears in the log, shortened
 	FirstLine int
 	LastLine  int
@@ -33,12 +37,12 @@ type Unknown struct {
 	Line int
 }
 
-// explain looks for every handbook entry in a log.
-func explain(r io.Reader, entries []Entry) (Report, error) {
-	found := map[*Entry]*Finding{}
+// Log looks for every handbook entry in a log.
+func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
+	found := map[*handbook.Entry]*Finding{}
 	var unknown []Unknown
 
-	err := eachLine(r, func(number int, line []byte) {
+	err := logs.EachLine(r, func(number int, line []byte) {
 		known := false
 		for i := range entries {
 			e := &entries[i]
@@ -47,7 +51,7 @@ func explain(r io.Reader, entries []Entry) (Report, error) {
 				known = true // another piece of a very long line
 				continue
 			}
-			start := e.find(line)
+			start := e.Find(line)
 			if start < 0 {
 				continue
 			}
@@ -107,7 +111,7 @@ func looksLikeError(line []byte) bool {
 func excerpt(b []byte) string {
 	count := 0
 	for i := range string(b) {
-		if count == maxExcerpt {
+		if count == MaxExcerpt {
 			return string(b[:i]) + "…"
 		}
 		count++
