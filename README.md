@@ -11,13 +11,26 @@ get the answer.
 
 ## Install
 
-With [Go](https://go.dev/dl/) 1.24 or newer:
+**Download it** (you don't need Go):
+
+| System | File |
+| --- | --- |
+| Windows | [oopsdex_windows_amd64.exe](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_windows_amd64.exe) |
+| macOS, Apple chip (M1 or newer) | [oopsdex_darwin_arm64](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_darwin_arm64) |
+| macOS, Intel chip | [oopsdex_darwin_amd64](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_darwin_amd64) |
+| Linux | [oopsdex_linux_amd64](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_linux_amd64) |
+
+Rename the file to `oopsdex` (`oopsdex.exe` on Windows) and put it in a folder
+that is in your `PATH`. On macOS and Linux, also run `chmod +x oopsdex`. The
+files aren't signed yet, so Windows or macOS may warn you the first time. ARM
+versions and checksums are on the
+[releases page](https://github.com/ultradevx/oopsdex/releases/latest).
+
+**Or install it with [Go](https://go.dev/dl/)** 1.24 or newer:
 
 ```sh
 go install github.com/ultradevx/oopsdex@latest
 ```
-
-Works on Windows, macOS and Linux.
 
 ## Use
 
@@ -110,7 +123,7 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 - [ ] The first 50 entries (22 so far) across Laravel, PHP, Node/npm, Python, Docker and Go
 - [x] `oopsdex explain`: find and explain errors in a log file, piped output or a pasted error
 - [x] Reading huge log files
-- [ ] Downloads for people without Go
+- [x] Downloads for people without Go
 - [ ] Hide secrets and personal data when sharing an excerpt
 - [ ] Translations of entries
 - [ ] Integrations: VS Code, GitHub Actions, popular log viewers
