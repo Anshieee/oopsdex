@@ -49,13 +49,13 @@ header nav [aria-current] { color: #ffcf33; }
 .eye.small { transform: translate(calc(var(--x, 0) * 19px), calc(var(--y, 0) * 17px)); }
 @media (prefers-reduced-motion: reduce) { .eye { transform: none !important; } }
 form, #result, .note { position: relative; max-width: 940px; margin-inline: auto; text-align: left; }
-form { background: #fff; color: #16171d; border-radius: 28px; padding: 24px 26px; }
+form { background: #262831; color: #fff; border: 2px solid #4a4c59; border-radius: 28px; padding: 22px 24px; }
 /* The box grows with the text. */
 textarea { display: block; width: 100%; min-height: 108px; max-height: 45vh; border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
-textarea::placeholder { color: #6d6e77; opacity: 1; }
+textarea::placeholder { color: #a9abb6; opacity: 1; }
 textarea:focus { outline: none; box-shadow: none; }
-form:focus-within { outline: 4px solid #ffcf33; outline-offset: 0; }
-.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-top: 14px; font-size: 15px; color: #55565e; }
+form:focus-within { border-color: #ffcf33; outline: 2px solid #ffcf33; }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-top: 14px; font-size: 15px; color: #c9cad1; }
 button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; border-radius: 15px; background: #ffcf33; color: #16171d; padding: 15px 26px; cursor: pointer; }
 .button:hover { background: #ffdc66; }
 #result:not(:empty), .note { margin-top: 20px; padding: 18px 26px; border-radius: 20px; background: #262831; color: #fff; }
@@ -125,10 +125,10 @@ summary { width: fit-content; margin-top: 14px; padding-block: 6px; font-weight:
 
 /* Lists: the languages on the left, the entries of one language on the right */
 .find { position: relative; max-width: 760px; margin-top: 26px; }
-.find svg { position: absolute; left: 21px; top: 19px; width: 24px; fill: none; stroke: #16171d; stroke-width: 2.6; stroke-linecap: round; }
-.find input { width: 100%; height: 62px; border: 0; border-radius: 18px; padding: 0 20px 0 58px; background: #fff; color: #16171d; font: 500 19px Rubik, system-ui, sans-serif; }
-.find input::placeholder { color: #6d6e77; opacity: 1; }
-.find input:focus { outline: 4px solid #ffcf33; outline-offset: 0; box-shadow: none; }
+.find svg { position: absolute; left: 21px; top: 19px; width: 24px; fill: none; stroke: #c9cad1; stroke-width: 2.6; stroke-linecap: round; }
+.find input { width: 100%; height: 62px; border: 2px solid #4a4c59; border-radius: 18px; padding: 0 20px 0 56px; background: #262831; color: #fff; color-scheme: dark; font: 500 19px Rubik, system-ui, sans-serif; }
+.find input::placeholder { color: #a9abb6; opacity: 1; }
+.find input:focus { border-color: #ffcf33; outline: 2px solid #ffcf33; outline-offset: 0; box-shadow: none; }
 .lists { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px 56px; align-items: start; }
 .lists nav { position: sticky; top: 20px; display: grid; gap: 4px; }
 .lists nav a { display: flex; justify-content: space-between; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; border-radius: 12px; font-size: 18px; font-weight: 500; text-decoration: none; }
