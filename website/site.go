@@ -23,10 +23,11 @@ var staticFiles embed.FS
 
 // site is everything the website shows.
 type site struct {
-	files  fs.FS  // the repository
-	url    string // where the website will be, with / at the end
-	Errors []entry
-	Checks []entry
+	files   fs.FS  // the repository
+	Version string // the newest release, if we know it
+	URL     string // where the website will be, with / at the end
+	Errors  []entry
+	Checks  []entry
 }
 
 // entry is the page of one error or one security check.
@@ -89,7 +90,7 @@ func load(files fs.FS, url string) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &site{files: files, url: url}
+	s := &site{files: files, URL: url}
 	for _, e := range errs {
 		p := entry{Path: "errors/" + e.ID, Title: e.Title, Example: e.Examples[0], WhyTitle: "Cause",
 			Why: markdown(e.Cause), Fix: markdown(e.Fix), Links: e.Links, Summary: summary(e.Cause)}
@@ -186,18 +187,23 @@ type page struct {
 	Description string
 	Groups      []group
 	Entry       entry
+	Systems     []system
 }
 
 // build returns every file of the website.
 func (s *site) build() (map[string][]byte, error) {
 	files := map[string][]byte{}
+	var addresses []string
 	add := func(name, template string, p page) error {
-		p.Site, p.URL = s, s.url+p.Path
+		p.Site, p.URL = s, s.URL+p.Path
 		if p.Root == "" {
 			p.Root = strings.Repeat("../", strings.Count(p.Path, "/"))
 		}
 		if p.Root == "" {
 			p.Root = "./"
+		}
+		if name != "404.html" {
+			addresses = append(addresses, p.URL)
 		}
 		data, err := render(template, p)
 		files[name] = data
@@ -211,8 +217,10 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: fmt.Sprintf("%d errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 		add("security/index.html", "list.html", page{Path: "security/", Title: "All security checks", Groups: groups(s.Checks),
 			Description: fmt.Sprintf("%d security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
+		add("install/index.html", "install.html", page{Path: "install/", Title: "Install Oopsdex", Systems: systems,
+			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),
 		// GitHub shows it for every wrong address, so it needs full links.
-		add("404.html", "missing.html", page{Root: s.url, Title: "This page doesn't exist"}),
+		add("404.html", "missing.html", page{Root: s.URL, Title: "This page doesn't exist"}),
 	)
 	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
 		title := e.Title
@@ -226,6 +234,7 @@ func (s *site) build() (map[string][]byte, error) {
 		return nil, err
 	}
 
+	files["sitemap.xml"] = sitemap(addresses)
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
 	}
@@ -243,6 +252,18 @@ func (s *site) build() (map[string][]byte, error) {
 		return err
 	})
 	return files, err
+}
+
+// sitemap lists all pages for search engines.
+func sitemap(addresses []string) []byte {
+	var out bytes.Buffer
+	out.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
+		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
+	for _, a := range addresses {
+		fmt.Fprintf(&out, "<url><loc>%s</loc></url>\n", template.HTMLEscapeString(a))
+	}
+	out.WriteString("</urlset>\n")
+	return out.Bytes()
 }
 
 // searchData is what the box on the start page needs to know about each error.
@@ -265,9 +286,10 @@ func (s *site) searchData() ([]byte, error) {
 
 var functions = template.FuncMap{
 	// before and after are the parts of an example around the message.
-	"before": func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
-	"after":  func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
-	"short":  func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
+	"before":    func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
+	"after":     func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
+	"checksums": func() string { return newest + "checksums.txt" },
+	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
 }
 
 func render(name string, p page) ([]byte, error) {

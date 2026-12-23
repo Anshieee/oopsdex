@@ -18,7 +18,7 @@
 <aside>
 {{if .Evidence}}<p class="proof"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.4l3 3 6-6.4"/></svg><span>Tested on a real app{{with .TestedOn}} with {{.}}{{end}}. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/evidence/{{if .IsCheck}}{{.Path}}{{else}}{{slice .Path 7}}{{end}}.md">See the evidence</a></span></p>
 {{else}}<p>We haven't tested this one on a real app yet.</p>
-{{end}}{{if .IsCheck}}<p><code>oopsdex check</code> finds this in a whole project. <a href="https://github.com/ultradevx/oopsdex#install">Install Oopsdex</a></p>
+{{end}}{{if .IsCheck}}<p><code>oopsdex check</code> finds this in a whole project. <a href="{{$.Root}}install/">Install Oopsdex</a></p>
 {{end}}{{if .Links}}<h2>Read more</h2>
 <ul class="links">{{range .Links}}<li><a href="{{.}}">{{short .}}</a></li>{{end}}</ul>
 {{end}}<p>Something wrong or missing? <a href="https://github.com/ultradevx/oopsdex/edit/main/handbook/{{.Path}}.md">Improve this page</a></p>

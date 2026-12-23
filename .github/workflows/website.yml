@@ -1,6 +1,7 @@
 name: Website
 
-# Publishes the website on GitHub Pages when it or the handbook changes. It needs one
+# Publishes the website on GitHub Pages when it or the handbook changes, and after a
+# release, because the install page shows the newest version. It needs one
 # setting: Settings > Pages > Source: GitHub Actions. See website/README.md.
 on:
   push:
@@ -13,6 +14,9 @@ on:
       - bot/search.js
       - docs/logo.svg
       - .github/workflows/website.yml
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +34,12 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test ./website
-      - run: go run ./website
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          go run ./website -version "$version"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website/public

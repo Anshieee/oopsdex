@@ -25,6 +25,12 @@ for (const box of document.querySelectorAll(".code:not(.sample)")) {
   box.append(button);
 }
 
+// On the install page, the system of this computer comes first. Phones keep the order.
+const computer = navigator.userAgentData?.platform ?? navigator.platform;
+const own = /^Win/.test(computer) ? "windows" : /^mac/i.test(computer) && navigator.maxTouchPoints < 2 ? "macos"
+  : /^Linux (x86|aarch)|^Linux$/.test(computer) && !/Android/.test(navigator.userAgent) ? "linux" : "";
+if (own) document.querySelector(`.systems #${own}`)?.classList.add("own");
+
 const form = document.getElementById("search");
 if (form) {
   const text = document.getElementById("text");

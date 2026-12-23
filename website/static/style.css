@@ -72,6 +72,22 @@ main > .wide { padding-block: 44px; }
 .halves p:first-child { margin-top: 0; }
 .button { display: inline-block; background: #ffcf33; color: #16171d; text-decoration: none; }
 
+/* Install page */
+.systems { display: flex; flex-direction: column; }
+.systems section { padding-block: 34px; border-bottom: 2px solid var(--line); scroll-margin-top: 8px; }
+.systems section:first-child, .systems .own { padding-top: 0; }
+.systems section:last-child { border: 0; }
+.systems .own { order: -1; }
+.systems .own ~ section, .systems:has(.own) section:first-child:not(.own) { padding-top: 34px; }
+.systems h2 { font-size: 34px; }
+.systems p { margin: 14px 0 0; }
+.systems .button { background: var(--code); color: #fff; min-width: min(100%, 290px); }
+.systems .button:hover { background: #3a3c47; }
+.systems .second { background: none; color: inherit; box-shadow: inset 0 0 0 2px var(--line); }
+.systems .second:hover { background: var(--code); color: #fff; }
+.systems small { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; }
+summary { width: fit-content; margin-top: 14px; padding-block: 6px; font-weight: 600; cursor: pointer; }
+
 /* Lists */
 .lists section { scroll-margin-top: 20px; margin-bottom: 48px; }
 .entries { list-style: none; margin: 14px 0 0; padding: 0; }
@@ -114,5 +130,5 @@ footer p { margin: 6px 0; }
 @media (max-width: 480px) {
   form { padding: 18px; border-radius: 22px; }
   form button { width: 100%; }
-  nav { gap: 0 22px; }
+  nav { gap: 0 17px; font-size: 16px; }
 }

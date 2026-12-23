@@ -114,6 +114,84 @@ func checkTags(t *testing.T, name, html string) {
 	}
 }
 
+// TestSitemap checks that search engines find every page, and only pages that exist.
+func TestSitemap(t *testing.T) {
+	_, files := buildSite(t)
+	var list struct {
+		URLs []string `xml:"url>loc"`
+	}
+	if err := xml.Unmarshal(files["sitemap.xml"], &list); err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string]bool{}
+	for name := range files {
+		if path.Base(name) == "index.html" {
+			pages[testURL+strings.TrimSuffix(name, "index.html")] = true
+		}
+	}
+	for _, u := range list.URLs {
+		if !pages[u] {
+			t.Errorf("%s is in the sitemap twice or doesn't exist", u)
+		}
+		delete(pages, u)
+	}
+	for u := range pages {
+		t.Errorf("%s is missing in the sitemap", u)
+	}
+}
+
+// TestSharedLinks checks what other websites show for a link to ours.
+func TestSharedLinks(t *testing.T) {
+	_, files := buildSite(t)
+	page := string(files["errors/php/laravel/missing-app-key/index.html"])
+	for _, want := range []string{
+		`property="og:title" content="No application encryption key has been specified"`,
+		`property="og:url" content="` + testURL + `errors/php/laravel/missing-app-key/"`,
+		`property="og:image" content="` + testURL + `preview.png"`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page has no %s", want)
+		}
+	}
+	if len(files["preview.png"]) == 0 {
+		t.Error("preview.png is missing")
+	}
+	if strings.Contains(string(files["404.html"]), "og:") {
+		t.Error("404.html must not look like a page to share")
+	}
+}
+
+// TestDownloads checks that the install page offers every file that a release has.
+func TestDownloads(t *testing.T) {
+	s, _ := buildSite(t)
+	s.Version = "v9.8.7"
+	files, err := s.build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(files["install/index.html"])
+	if !strings.Contains(page, s.Version) {
+		t.Error("the page doesn't show the version")
+	}
+	script, err := os.ReadFile("../scripts/build-release.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	built := regexp.MustCompile(`(windows|darwin|linux)/(amd64|arm64)`).FindAllStringSubmatch(string(script), -1)
+	if len(built) == 0 {
+		t.Fatal("can't find the systems in build-release.sh")
+	}
+	for _, b := range built {
+		file := "oopsdex_" + b[1] + "_" + b[2]
+		if b[1] == "windows" {
+			file += ".exe"
+		}
+		if !strings.Contains(page, `href="`+newest+file+`"`) {
+			t.Errorf("there is no button for %s", file)
+		}
+	}
+}
+
 func TestMarkdown(t *testing.T) {
 	code := func(s string) string { return `<div class="code"><pre><code>` + s + "</code></pre></div>\n" }
 	for _, tt := range []struct{ name, in, want string }{

@@ -6,6 +6,17 @@
 <title>{{.Title}}{{if .Path}} | Oopsdex{{end}}</title>
 {{with .Description}}<meta name="description" content="{{.}}">
 <link rel="canonical" href="{{$.URL}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oopsdex">
+<meta property="og:title" content="{{$.Title}}">
+<meta property="og:description" content="{{.}}">
+<meta property="og:url" content="{{$.URL}}">
+<meta property="og:image" content="{{$.Site.URL}}preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: Paste your error">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff4a36">
 {{else}}<meta name="robots" content="noindex">
 {{end}}<meta name="color-scheme" content="light dark">
 <link rel="icon" href="{{.Root}}logo.svg">
@@ -21,6 +32,7 @@
 <nav aria-label="Main">
 <a href="{{.Root}}errors/">Errors</a>
 <a href="{{.Root}}security/">Security</a>
+<a href="{{.Root}}install/">Install</a>
 <a href="https://discord.gg/KgAMnmDbje">Discord</a>
 <a href="https://github.com/ultradevx/oopsdex">GitHub</a>
 </nav>

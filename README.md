@@ -12,9 +12,12 @@ security problems in the code and the outside addresses that it talks to.
 > 🚧 **Early stage.** `oopsdex explain`, `check`, `watch` and `dashboard` work, and the
 > handbook is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
+**[Paste your error on our website](https://ultradevx.github.io/oopsdex/)**, without installing anything.
 **[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
 
 ## Install
+
+The [install page](https://ultradevx.github.io/oopsdex/install/) has one command for each system.
 
 **Download it** (you don't need Go):
 
@@ -304,8 +307,8 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 **Works today**
 
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
-- [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
-- [x] `oopsdex check`: 27 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
+- [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
+- [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
 - [x] `oopsdex watch`: the outside addresses in your code, and the ones that your app
   contacts while it runs
 - [x] `oopsdex dashboard`: errors, security problems and the requests to your app in one
@@ -313,10 +316,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Go, and Rust, which prove the handbook with real errors and real attacks
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
-
-**Next, in this order**
-
-- [ ] A website with one page per error
+- [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
 
 **Later:** translations, hiding secrets when you share a log, and integrations with
 VS Code and GitHub Actions.

@@ -1,5 +1,7 @@
 # The website
 
+**https://ultradevx.github.io/oopsdex/**
+
 It has one page for each error and each security check in the [handbook](../handbook), and a
 box to paste an error. Nobody has to write a page: add an entry to the handbook, and its page
 goes online a few minutes after the merge.
@@ -19,9 +21,11 @@ After a change, stop it with Ctrl+C and start it again.
 | --- | --- |
 | `main.go` | Writes the website into `website/public`, and shows it |
 | `site.go` | Reads the handbook and fills the pages |
+| `install.go` | The files and commands on the install page |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `pages/` | The HTML of each kind of page |
-| `static/` | The style, the script and the fonts |
+| `static/` | The style, the script, the fonts and the preview picture for shared links |
+| `preview.html` | The source of that picture |
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). It runs in
 the browser, so what people paste is never sent anywhere. Please keep it that way: no

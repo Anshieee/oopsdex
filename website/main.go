@@ -16,22 +16,24 @@ import (
 func main() {
 	address := flag.String("url", "https://ultradevx.github.io/oopsdex/", "the address of the website, with / at the end")
 	serve := flag.Bool("serve", false, "show the website on http://localhost:8080")
+	version := flag.String("version", "", "the newest release, like v1.2.3, to show it on the install page")
 	flag.Parse()
 	if *serve {
 		*address = "http://localhost:8080/"
 	}
-	if err := run(*address, *serve); err != nil {
+	if err := run(*address, *version, *serve); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }
 
-func run(address string, serve bool) error {
+func run(address, version string, serve bool) error {
 	out := filepath.Join("website", "public")
 	s, err := load(os.DirFS("."), address)
 	if err != nil {
 		return err
 	}
+	s.Version = version
 	files, err := s.build()
 	if err != nil {
 		return err

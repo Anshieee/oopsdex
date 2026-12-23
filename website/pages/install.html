@@ -1,0 +1,39 @@
+{{define "main"}}
+<section class="top"><div class="wide">
+<h1>Install Oopsdex</h1>
+<p>Free, for Windows, macOS and Linux.{{with .Site.Version}} The newest version is {{.}}.{{end}}</p>
+</div></section>
+<div class="wide systems">
+{{range .Systems}}<section id="{{.ID}}" class="halves">
+<div>
+<h2>{{.Name}}</h2>
+{{range $i, $f := .Files}}<p><a class="button{{if $i}} second{{end}}" href="{{$f.URL}}">Download<small>{{$f.Label}}</small></a></p>
+{{end}}</div>
+<div>
+{{$terminal := .Terminal}}<p>Or download and install it with one command. Paste it into {{.Terminal}}:</p>
+{{range $i, $f := .Files}}{{if $i}}<details><summary>{{$f.Label}}</summary>{{end}}<div class="code"><pre><code>{{$f.Install}}</code></pre></div>
+{{if $i}}</details>
+{{end}}{{end}}<details>
+<summary>I used the button. What now?</summary>
+<p>Oopsdex runs in a terminal, so a double click doesn't help. Paste this into {{.Terminal}}, and your computer finds it from every folder:</p>
+{{range .Files}}<p>{{.Label}}:</p><div class="code"><pre><code>{{.Move}}</code></pre></div>
+{{end}}{{with .After}}<p>{{.}}</p>
+{{end}}</details>
+</div>
+</section>
+{{end}}<section class="halves">
+<div>
+<h2>Try it</h2>
+<p>Open a new terminal in the folder of your project. The first command shows errors and security problems in one screen, and the second explains an error.</p>
+<p>To update Oopsdex, install it again.</p>
+</div>
+<div>
+<div class="code"><pre><code>oopsdex dashboard</code></pre></div>
+<div class="code"><pre><code>oopsdex explain "npm error code ERESOLVE"</code></pre></div>
+<p>Do you have Go? Then this works too:</p>
+<div class="code"><pre><code>go install github.com/ultradevx/oopsdex@latest</code></pre></div>
+<p><a href="{{checksums}}">Checksums</a> and <a href="https://github.com/ultradevx/oopsdex/releases">older versions</a></p>
+</div>
+</section>
+</div>
+{{end}}
