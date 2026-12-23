@@ -68,6 +68,16 @@ oopsdex show missing-app-key                 # one entry
 oopsdex update                               # is there a newer version? (needs internet)
 ```
 
+**To complete commands and entries with the Tab key,** add one line to the settings of your
+shell, and open a new terminal. Then `oopsdex show missing-a` + Tab gives `missing-app-key`.
+
+| Shell | File | Line |
+| --- | --- | --- |
+| Bash | `~/.bashrc` | `eval "$(oopsdex completion bash)"` |
+| Zsh | `~/.zshrc` | `eval "$(oopsdex completion zsh)"` |
+| fish | `~/.config/fish/config.fish` | `oopsdex completion fish \| source` |
+| PowerShell | the file that `$PROFILE` shows | `oopsdex completion powershell \| Out-String \| Invoke-Expression` |
+
 For scripts and CI, add `--json` to `explain`, `check` or `watch`. `explain` exits with 0 if
 it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
 it found possible problems. `watch` exits with 1 if there is an address that you should

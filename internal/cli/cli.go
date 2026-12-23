@@ -41,6 +41,8 @@ Usage:
   oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
   oopsdex update                   is there a newer version? (needs internet)
+  oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
+                                   fish or powershell. The README says how
 
 Outage check (needs internet):
   oopsdex status                   check every service Oopsdex knows
@@ -95,6 +97,9 @@ func (a App) Run(args []string) int {
 	if i := slices.Index(args, "--"); cmd == "watch" && i >= 0 {
 		own = args[:i]
 	}
+	if cmd == "__complete" { // its arguments are only what somebody typed so far
+		own = nil
+	}
 	if slices.Contains(own, "--help") || slices.Contains(own, "-h") {
 		cmd = "help"
 	}
@@ -118,7 +123,14 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "check", "watch", "dashboard", "list", "show":
+	case "completion":
+		code, err := runCompletion(args, stdout)
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
+	case "explain", "check", "watch", "dashboard", "list", "show", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -145,6 +157,20 @@ func (a App) Run(args []string) int {
 			code, err = runList(args, entries, checks, services, stdout)
 		case "show":
 			code, err = runShow(args, entries, checks, services, stdout)
+		case "__complete":
+			var ids []string
+			for _, e := range entries {
+				ids = append(ids, e.ID)
+			}
+			for _, c := range checks {
+				ids = append(ids, c.ID)
+			}
+			for _, s := range services {
+				ids = append(ids, s.ID)
+			}
+			for _, found := range complete(args, ids) {
+				fmt.Fprintln(stdout, found)
+			}
 		}
 		if err != nil {
 			return fail(err)
