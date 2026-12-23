@@ -1,177 +1,258 @@
-// Oopsdex - early prototype of the outage check: finds the cloud services a
-// project depends on and checks whether they are down. Later, Oopsdex will
-// run this check when an error points at an external service (see README.md).
-//
-// Usage:
-//
-//	oopsdex                 status of every service Oopsdex knows
-//	oopsdex scan [folder]   find the services a project uses, then check them
-//	oopsdex serve [folder]  dashboard at http://localhost:8080
-//	                        (with a folder: only that project's services)
+// Oopsdex finds known errors in logs and explains their cause and fix, using a
+// handbook written by developers (the errors/ folder). It works offline.
 package main
 
 import (
-	"encoding/json"
+	"errors"
 	"fmt"
-	"html/template"
-	"net/http"
+	"io"
 	"os"
-	"sync"
-	"time"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"unicode"
 )
 
-// Result is what we found for one service.
-type Result struct {
-	Name        string
-	Indicator   string // none, minor, major, critical, or error
-	Description string
-	Reason      string // why this service was included (scan only)
-}
+const usage = `Oopsdex explains error messages: what they mean and how to fix them.
 
-// statusResponse matches the JSON returned by Statuspage-style status pages.
-type statusResponse struct {
-	Status struct {
-		Indicator   string `json:"indicator"`
-		Description string `json:"description"`
-	} `json:"status"`
-}
+Usage:
+  oopsdex explain <file>...        explain the errors in one or more logs
+  oopsdex explain "<error text>"   explain an error you paste in quotes
+  <command> 2>&1 | oopsdex explain explain what a command prints
+  oopsdex list [stack]             list the errors in the handbook
+  oopsdex show <id>                show one handbook entry
 
-var client = &http.Client{Timeout: 10 * time.Second}
+Outage check (needs internet):
+  oopsdex status                   check every service Oopsdex knows
+  oopsdex scan [folder]            check the services a project uses
+  oopsdex serve [folder]           the same as a dashboard at http://localhost:8080
 
-func check(s Service) Result {
-	resp, err := client.Get(s.Page + "/api/v2/status.json")
-	if err != nil {
-		return Result{Name: s.Name, Indicator: "error", Description: "could not reach status page"}
-	}
-	defer resp.Body.Close()
+Options:
+  --json                           print the result of explain as JSON
+  --version, --help
 
-	var data statusResponse
-	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil || data.Status.Indicator == "" {
-		return Result{Name: s.Name, Indicator: "error", Description: "could not read status"}
-	}
-	return Result{Name: s.Name, Indicator: data.Status.Indicator, Description: data.Status.Description}
-}
+Exit codes: 0 = explained, 1 = no known error found (for scan: a service is
+down), 2 = something went wrong.
+`
 
-// checkAll checks every service at the same time, so it stays fast.
-func checkAll(list []Detection) []Result {
-	results := make([]Result, len(list))
-	var wg sync.WaitGroup
-	for i, d := range list {
-		wg.Add(1)
-		go func(i int, d Detection) {
-			defer wg.Done()
-			results[i] = check(d.Service)
-			results[i].Reason = d.Reason
-		}(i, d)
-	}
-	wg.Wait()
-	return results
-}
+const (
+	exitOK      = 0
+	exitNothing = 1 // no known error, or for scan: a service is down
+	exitFailure = 2
+)
 
-// allServices wraps every known service as a Detection with no reason.
-func allServices() []Detection {
-	list := make([]Detection, len(services))
-	for i, s := range services {
-		list[i] = Detection{Service: s}
-	}
-	return list
-}
-
-func icon(indicator string) string {
-	switch indicator {
-	case "none":
-		return "[OK]  "
-	case "minor":
-		return "[WARN]"
-	case "error":
-		return "[??]  "
-	default:
-		return "[DOWN]"
-	}
-}
-
-func printResults(results []Result) (anyDown bool) {
-	for _, r := range results {
-		fmt.Printf("%s %-20s %s\n", icon(r.Indicator), r.Name, r.Description)
-		if r.Indicator == "major" || r.Indicator == "critical" {
-			anyDown = true
-		}
-	}
-	return anyDown
-}
-
-var page = template.Must(template.New("page").Parse(`<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Oopsdex</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="60">
-<style>
- body{font-family:system-ui,sans-serif;background:#0f1115;color:#e6e6e6;max-width:680px;margin:40px auto;padding:0 16px}
- h1{font-size:22px;margin-bottom:4px} .sub{color:#999;font-size:13px;margin-bottom:20px}
- .card{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;margin:8px 0;border-radius:10px;background:#1a1d24}
- .why{display:block;color:#888;font-size:12px;font-weight:normal;margin-top:3px}
- .none{border-left:6px solid #2ecc71} .minor{border-left:6px solid #f1c40f}
- .major,.critical{border-left:6px solid #e74c3c} .error{border-left:6px solid #888}
-</style></head><body>
-<h1>Oopsdex</h1>
-<div class="sub">{{.Title}} · refreshes every 60 seconds</div>
-{{range .Results}}<div class="card {{.Indicator}}"><b>{{.Name}}{{if .Reason}}<span class="why">{{.Reason}}</span>{{end}}</b><span>{{.Description}}</span></div>
-{{else}}<p>No services detected in this project.</p>{{end}}
-</body></html>`))
-
-// scanOrExit scans a folder and stops the program with a message on failure.
-func scanOrExit(folder string) []Detection {
-	found, err := scan(folder)
-	if err != nil {
-		fmt.Println("Error:", err)
-		os.Exit(2)
-	}
-	return found
-}
+// version is set when a release is built (see .github/workflows/release.yml).
+var version = ""
 
 func main() {
-	cmd := ""
-	if len(os.Args) > 1 {
-		cmd = os.Args[1]
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+// run is the whole program without its connection to the terminal, so tests
+// can call it. It returns the exit code.
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fail := func(err error) int {
+		fmt.Fprintln(stderr, "Error:", err)
+		return exitFailure
 	}
-	folder := "."
-	if len(os.Args) > 2 {
-		folder = os.Args[2]
+	if len(args) == 0 {
+		fmt.Fprint(stdout, usage)
+		return exitOK
 	}
+	cmd, args := args[0], args[1:]
 
 	switch cmd {
-	case "":
-		printResults(checkAll(allServices()))
+	case "help", "--help", "-h":
+		fmt.Fprint(stdout, usage)
+		return exitOK
+
+	case "version", "--version":
+		fmt.Fprintln(stdout, "oopsdex", versionString())
+		return exitOK
+
+	case "explain", "list", "show":
+		entries, err := loadHandbook(handbookFiles)
+		if err != nil {
+			return fail(err)
+		}
+		var code int
+		switch cmd {
+		case "explain":
+			code, err = runExplain(args, entries, stdin, stdout, stderr)
+		case "list":
+			code, err = runList(args, entries, stdout)
+		case "show":
+			code, err = runShow(args, entries, stdout)
+		}
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
+	case "status":
+		printResults(stdout, checkAll(allServices()))
+		return exitOK
 
 	case "scan":
-		found := scanOrExit(folder)
+		folder := "."
+		if len(args) > 0 {
+			folder = args[0]
+		}
+		found, err := scan(folder)
+		if err != nil {
+			return fail(err)
+		}
 		if len(found) == 0 {
-			fmt.Println("No known services detected in", folder)
-			return
+			fmt.Fprintln(stdout, "No known services detected in", folder)
+			return exitOK
 		}
-		fmt.Printf("Detected %d services in %s:\n", len(found), folder)
+		fmt.Fprintf(stdout, "Detected %s in %s:\n", plural(len(found), "service"), folder)
 		for _, d := range found {
-			fmt.Printf("  - %-20s (%s)\n", d.Service.Name, d.Reason)
+			fmt.Fprintf(stdout, "  - %-20s (%s)\n", d.Service.Name, d.Reason)
 		}
-		fmt.Println("\nStatus:")
-		if printResults(checkAll(found)) {
-			os.Exit(1) // lets scripts and CI notice a real outage
+		fmt.Fprintln(stdout, "\nStatus:")
+		if printResults(stdout, checkAll(found)) {
+			return exitNothing // lets scripts and CI notice a real outage
 		}
+		return exitOK
 
 	case "serve":
 		title, list := "All services", allServices()
-		if len(os.Args) > 2 {
-			title, list = "Services used by "+folder, scanOrExit(folder)
+		if len(args) > 0 {
+			found, err := scan(args[0])
+			if err != nil {
+				return fail(err)
+			}
+			title, list = "Services used by "+args[0], found
 		}
-		http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-			page.Execute(w, map[string]any{"Title": title, "Results": checkAll(list)})
-		})
-		fmt.Println("Dashboard running at http://localhost:8080  (Ctrl+C to stop)")
-		if err := http.ListenAndServe(":8080", nil); err != nil {
-			fmt.Println("Error:", err)
-		}
-
-	default:
-		fmt.Println("Usage: oopsdex [scan [folder] | serve [folder]]")
-		os.Exit(2)
+		return fail(serve(title, list, stdout))
 	}
+
+	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, usage)
+	return exitFailure
+}
+
+func runExplain(args []string, entries []Entry, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	asJSON := false
+	var inputs []string
+	for _, a := range args {
+		switch {
+		case a == "--json":
+			asJSON = true
+		case strings.HasPrefix(a, "--") && !strings.ContainsFunc(a, unicode.IsSpace):
+			return 0, fmt.Errorf("unknown option %s", a)
+		default:
+			inputs = append(inputs, a)
+		}
+	}
+	if len(inputs) == 0 {
+		inputs = []string{"-"}
+	}
+
+	var sources []source
+	for _, in := range inputs {
+		s, err := explainInput(in, len(inputs) == 1, entries, stdin, stderr)
+		if err != nil {
+			return 0, err
+		}
+		sources = append(sources, s)
+	}
+
+	code := exitNothing
+	for _, s := range sources {
+		if len(s.report.Findings) > 0 {
+			code = exitOK
+		}
+	}
+	if asJSON {
+		return code, printJSON(stdout, sources)
+	}
+	printReports(stdout, sources)
+	return code, nil
+}
+
+// source is one thing the user asked to explain. The name is empty when it
+// isn't a file.
+type source struct {
+	name   string
+	report Report
+}
+
+// explainInput reads a file, standard input ("-"), or, if the user gave a
+// single argument that has spaces and isn't a file, the text itself.
+func explainInput(in string, only bool, entries []Entry, stdin io.Reader, stderr io.Writer) (source, error) {
+	if in == "-" {
+		if f, ok := stdin.(*os.File); ok && isTerminal(f) {
+			fmt.Fprintln(stderr, "Paste the error, then press Ctrl+D (on Windows: Ctrl+Z, then Enter).")
+		}
+		report, err := explain(stdin, entries)
+		return source{report: report}, err
+	}
+
+	f, err := os.Open(in)
+	if err != nil {
+		if only && strings.ContainsFunc(in, unicode.IsSpace) {
+			report, err := explain(strings.NewReader(in), entries)
+			return source{report: report}, err
+		}
+		if errors.Is(err, os.ErrNotExist) {
+			return source{}, fmt.Errorf("there is no file called %q. To explain an error message, put all of it in quotes", in)
+		}
+		return source{}, err
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err == nil && info.IsDir() {
+		return source{}, fmt.Errorf("%s is a folder. Give a log file, like %s", in, filepath.Join(in, "error.log"))
+	}
+	report, err := explain(f, entries)
+	return source{name: in, report: report}, err
+}
+
+func isTerminal(f *os.File) bool {
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+func runList(args []string, entries []Entry, stdout io.Writer) (int, error) {
+	prefix := ""
+	if len(args) > 0 {
+		prefix = strings.Trim(args[0], "/")
+	}
+	count := 0
+	for _, e := range entries {
+		if prefix == "" || strings.Contains("/"+e.ID+"/", "/"+prefix+"/") {
+			fmt.Fprintf(stdout, "%-48s %s\n", e.ID, e.Title)
+			count++
+		}
+	}
+	if count == 0 {
+		return exitNothing, fmt.Errorf("the handbook has no errors for %q yet", prefix)
+	}
+	return exitOK, nil
+}
+
+func runShow(args []string, entries []Entry, stdout io.Writer) (int, error) {
+	if len(args) != 1 {
+		return 0, errors.New(`give one entry ID. "oopsdex list" shows them all`)
+	}
+	id := strings.TrimSuffix(args[0], ".md")
+	for i := range entries {
+		// The last part is enough: "missing-app-key".
+		if e := &entries[i]; e.ID == id || strings.HasSuffix(e.ID, "/"+id) {
+			printEntry(stdout, e)
+			return exitOK, nil
+		}
+	}
+	return 0, fmt.Errorf(`there is no entry %q. "oopsdex list" shows them all`, id)
+}
+
+func versionString() string {
+	if version != "" {
+		return version
+	}
+	// Set by "go install github.com/ultradevx/oopsdex@latest".
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(development)"
 }

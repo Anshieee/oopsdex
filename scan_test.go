@@ -77,3 +77,31 @@ func TestScanEmptyFolder(t *testing.T) {
 		t.Errorf("expected nothing, got %v", got)
 	}
 }
+
+func TestScanMissingFolder(t *testing.T) {
+	if _, err := scan(filepath.Join(t.TempDir(), "nope")); err == nil {
+		t.Error("scanning a folder that does not exist should fail")
+	}
+}
+
+func TestContainsWord(t *testing.T) {
+	tests := []struct {
+		text, word string
+		want       bool
+	}{
+		{`"stripe": "^1"`, "stripe", true},
+		{`"@stripe/stripe-js": "^1"`, "stripe", true},
+		{`"pinstripe-css": "1"`, "stripe", false},
+		{`"striped": "1"`, "stripe", false},
+		{`"pinstripe": "1", "stripe": "1"`, "stripe", true},
+		{`"@vercel/analytics": "1"`, "@vercel/", true},
+		{"next_public_stripe_key=", "stripe", true},
+		{"stripe", "stripe", true},
+		{"", "stripe", false},
+	}
+	for _, tt := range tests {
+		if got := containsWord(tt.text, tt.word); got != tt.want {
+			t.Errorf("containsWord(%q, %q) = %v, want %v", tt.text, tt.word, got, tt.want)
+		}
+	}
+}

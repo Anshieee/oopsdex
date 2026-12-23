@@ -1,4 +1,5 @@
-# Creates the starter issues for Oopsdex on GitHub.
+# Creates starter issues for the outage check and the program on GitHub.
+# For the handbook, which matters most, run create-error-issues.ps1 first.
 #
 # Run once, from the repo folder, after pushing to GitHub:
 #   winget install GitHub.cli      (then reopen PowerShell)
@@ -58,7 +59,7 @@ Add **$name** to Oopsdex.
 - JSON (already checked, it works): $page/api/v2/status.json
 - Ideas for detection: $detect
 
-**How to do it:** add one entry to ``services.go`` and run ``go test ./...``. The steps are in [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md#adding-a-service-the-easiest-first-contribution).
+**How to do it:** add one entry to ``services.go`` and run ``go test ./...``. The steps are in [CONTRIBUTING.md](https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-a-service-to-the-outage-check).
 
 Comment below to claim this issue so nobody else works on it at the same time.
 "@
@@ -71,10 +72,10 @@ $features = @(
     @("Colored terminal output",
       "Show [OK] in green, [WARN] in yellow and [DOWN] in red. Disable colors when the NO_COLOR environment variable is set or output isn't a terminal.",
       "good first issue"),
-    @("Add a --json flag",
-      "``oopsdex --json`` and ``oopsdex scan --json`` should print results as JSON so other tools can use them.",
+    @("Add a --json flag to 'status' and 'scan'",
+      "``oopsdex status --json`` and ``oopsdex scan --json`` should print results as JSON so other tools can use them.",
       "good first issue"),
-    @("Add a 'oopsdex list' command",
+    @("Add an 'oopsdex services' command",
       "Print every supported service with its ID and status page, without checking statuses.",
       "good first issue"),
     @("Add a --port flag to 'oopsdex serve'",

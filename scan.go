@@ -36,6 +36,9 @@ func scan(root string) ([]Detection, error) {
 
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
+			if path == root {
+				return err // the folder itself is missing or unreadable
+			}
 			return nil // unreadable entry: skip it, keep scanning
 		}
 		rel, _ := filepath.Rel(root, path)
@@ -70,7 +73,7 @@ func scan(root string) ([]Detection, error) {
 					continue
 				}
 				for _, kw := range s.Keywords {
-					if strings.Contains(text, strings.ToLower(kw)) {
+					if containsWord(text, strings.ToLower(kw)) {
 						reasons[s.ID] = `"` + kw + `" in ` + rel
 						break
 					}
@@ -99,4 +102,28 @@ func matchFile(pattern, rel, name string) bool {
 	}
 	ok, _ := filepath.Match(pattern, name)
 	return ok
+}
+
+// containsWord reports whether word appears in text on its own, so "stripe"
+// is found in "@stripe/stripe-js" but not in "pinstripe". A side of the word
+// that isn't a letter or digit (like the end of "@vercel/") matches anything.
+func containsWord(text, word string) bool {
+	for start := 0; ; {
+		i := strings.Index(text[start:], word)
+		if i < 0 {
+			return false
+		}
+		i += start
+		end := i + len(word)
+		joinedBefore := i > 0 && isAlnum(text[i-1]) && isAlnum(word[0])
+		joinedAfter := end < len(text) && isAlnum(text[end]) && isAlnum(word[len(word)-1])
+		if !joinedBefore && !joinedAfter {
+			return true
+		}
+		start = i + 1
+	}
+}
+
+func isAlnum(c byte) bool {
+	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9'
 }

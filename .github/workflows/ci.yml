@@ -19,6 +19,9 @@ jobs:
       - name: Check formatting
         if: matrix.os == 'ubuntu-latest'
         run: test -z "$(gofmt -l .)" || (gofmt -l . && echo "Run 'gofmt -w .' to fix" && exit 1)
+      # First, so a mistake in an entry isn't buried under other failures.
+      - name: Check the handbook entries
+        run: go test -run TestHandbook .
       - run: go vet ./...
       - run: go test ./...
       - run: go build -o oopsdex-bin .

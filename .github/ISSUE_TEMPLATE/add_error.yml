@@ -1,0 +1,31 @@
+name: Add an error
+description: An error that isn't in the handbook yet (you can also add it yourself)
+title: "Add error: "
+labels: ["new error"]
+body:
+  - type: textarea
+    id: message
+    attributes:
+      label: The error message
+      description: Copy the exact line. Remove passwords, keys, names and private paths first.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Where does it come from?
+      placeholder: Laravel 12 / npm 11 / Docker 28
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Do you know the cause or the fix?
+      description: Rough notes are fine. A link to an official page helps too.
+  - type: checkboxes
+    id: self
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to add this entry myself

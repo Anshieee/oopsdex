@@ -6,9 +6,33 @@ Laravel, Django, Node, Docker, Go… Each error gets a short explanation of
 its cause and how to fix it. Paste an error, or point Oopsdex at a log, and
 get the answer.
 
-> 🚧 **Early stage.** Oopsdex is being designed right now, and this is the
-> best time to help shape it. Share your ideas in
-> [Discussions](../../discussions).
+> 🚧 **Early stage.** `oopsdex explain` works, and the handbook is small but
+> growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
+
+## Install
+
+With [Go](https://go.dev/dl/) 1.24 or newer:
+
+```sh
+go install github.com/ultradevx/oopsdex@latest
+```
+
+Works on Windows, macOS and Linux.
+
+## Use
+
+```sh
+oopsdex explain storage/logs/laravel.log     # a log file
+npm run build 2>&1 | oopsdex explain         # what a command prints
+oopsdex explain "npm error code ERESOLVE"    # an error you paste
+
+oopsdex list                                 # every error in the handbook
+oopsdex list laravel                         # only one stack
+oopsdex show missing-app-key                 # one entry
+```
+
+For scripts and CI, add `--json`. The exit code is 0 if a known error was found,
+1 if not, and 2 if something went wrong.
 
 ## The problem
 
@@ -16,7 +40,7 @@ Every developer loses hours to errors like these:
 
 ```
 SQLSTATE[HY000] [2002] Connection refused
-npm ERR! code ERESOLVE
+npm error code ERESOLVE
 ModuleNotFoundError: No module named 'cv2'
 toomanyrequests: You have reached your pull rate limit
 ```
@@ -31,20 +55,28 @@ file.
 ```
 $ oopsdex explain storage/logs/laravel.log
 
-❌ SQLSTATE[HY000] [2002] Connection refused        (line 1,204)
+❌ Laravel can't reach the database server
+   SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 127.0.0.1, …
+   (line 1,204, seen on 37 lines, last on line 9,881)
 
-   Cause:  Laravel can't reach the database server.
-   Fix:    1. Check that MySQL is running.
-           2. Check DB_HOST and DB_PORT in your .env file.
-           3. In Docker, DB_HOST must be the database service name, not 127.0.0.1.
+   Cause:
+     Nothing is listening on the database host and port from your settings. The
+     database is stopped, or `DB_HOST` or `DB_PORT` is wrong.
+
+   Fix:
+     1. Check that the database is running.
+     2. Check `DB_HOST` and `DB_PORT` in `.env`. The error message shows the values
+        Laravel really used.
+     …
 ```
 
 - **Works with any failure output:** error logs, build logs, CI logs, test
   output, or an error you paste in.
-- **Reads huge log files** and focuses on the errors.
+- **Reads huge log files** without loading them into memory, and shows an error
+  that repeats 1,000 times only once.
 - **Explains each error:** what it means, why it happens and how to fix it.
-- **Runs on your computer.** Your logs and code never leave your machine, and
-  nothing is collected.
+- **Runs on your computer.** The handbook is built into the program, so
+  `explain` works offline. Your logs never leave your machine.
 
 ## The handbook: written by developers, for developers
 
@@ -61,8 +93,9 @@ errors/
   go/missing-go-sum-entry.md
 ```
 
-Each file describes one error: the message, its cause and the fix. (The
-exact format is still being designed. Join the discussion!)
+Each file describes one error: the message, its cause and the fix. For
+example, see
+[missing-app-key.md](errors/php/laravel/missing-app-key.md?plain=1).
 
 **You don't need to know Go to contribute.** Hit an error at work and solved
 it? Add an entry so the next developer doesn't lose the same hours. Laravel
@@ -73,10 +106,11 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 
 ## Roadmap
 
-- [ ] Final entry format and contributor guide
-- [ ] The first 50 entries across Laravel, PHP, Node/npm, Python, Docker and Go
-- [ ] `oopsdex explain`: find and explain errors in a log file, piped output or a pasted error
-- [ ] Fast handling of huge log files
+- [x] Entry format and contributor guide
+- [ ] The first 50 entries (22 so far) across Laravel, PHP, Node/npm, Python, Docker and Go
+- [x] `oopsdex explain`: find and explain errors in a log file, piped output or a pasted error
+- [x] Reading huge log files
+- [ ] Downloads for people without Go
 - [ ] Hide secrets and personal data when sharing an excerpt
 - [ ] Translations of entries
 - [ ] Integrations: VS Code, GitHub Actions, popular log viewers
@@ -93,20 +127,17 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 Have an opinion on what should come first? Tell us in
 [Discussions](../../discussions).
 
-## What's in the repo today
+## Outage check (prototype)
 
-An early prototype of the **outage check**. It detects the cloud services a
-project uses (GitHub, npm, Docker Hub, Vercel, OpenAI, Stripe…) and checks
-their public status pages. You need [Go](https://go.dev/dl/) 1.24 or newer:
+Sometimes the error isn't yours. This finds the cloud services a project uses
+(GitHub, npm, Docker Hub, Vercel, OpenAI, Stripe…) and asks their public status
+pages whether they are down. Unlike `explain`, it needs internet.
 
 ```sh
-git clone https://github.com/ultradevx/oopsdex.git
-cd oopsdex
-go run . scan path/to/your/project   # detect services and check their status
-go run . serve                       # dashboard at http://localhost:8080
+oopsdex scan path/to/your/project   # check the services a project uses
+oopsdex status                      # check every service Oopsdex knows
+oopsdex serve                       # dashboard at http://localhost:8080
 ```
-
-Works on Windows, macOS and Linux.
 
 ## Contributing
 
