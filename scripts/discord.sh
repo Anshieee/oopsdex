@@ -14,6 +14,7 @@ set -euo pipefail
 
 repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
 url=https://github.com/$repo
+site=https://${repo%/*}.github.io/${repo#*/}
 all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
 # post <channel> <text> [everyone] posts as Oopsie, with the picture for that channel.
@@ -88,15 +89,17 @@ It's your first one here, welcome! Write a message in this channel to get the **
 
 # new_entries tells about the handbook entries that a commit added.
 new_entries() {
-  local file title kind list='' count=0
+  local file title kind link list='' count=0
   while IFS= read -r file; do
     title=$(git show "$1:$file" | sed -n "s/^title: *//p" | head -1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")
     kind='Error'
     if [[ $file == handbook/security/* ]]; then kind='Security check'; fi
-    if [[ $file == handbook/services/* ]]; then kind='Service'; fi
+    link=${file#handbook/}
+    link=$site/${link%.md}/ # the website shows it a few minutes after the merge
+    if [[ $file == handbook/services/* ]]; then kind='Service' link=$url/blob/main/$file; fi
     count=$((count + 1))
     if [ "$count" -le 8 ]; then list+="
-• **$kind:** [$(plain "$title")]($url/blob/main/$file)"; fi
+• **$kind:** [$(plain "$title")]($link)"; fi
   done < <(git show --format= --name-only --diff-filter=A "$1" -- 'handbook/*.md' ':!*/_template.md')
   if [ "$count" -eq 0 ]; then return; fi
   if [ "$count" -gt 8 ]; then list+="

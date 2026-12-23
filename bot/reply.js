@@ -1,6 +1,7 @@
 // Writes Oopsie's answers in the format of Discord.
 
 const REPO = "https://github.com/ultradevx/oopsdex";
+const SITE = "https://ultradevx.github.io/oopsdex";
 export const TASKS = `${REPO}/issues?q=is%3Aopen+label%3A%22good+first+issue%22`;
 
 const RED = 0xff4a36;
@@ -54,7 +55,7 @@ export function flow(markdown) {
 }
 
 function card({ entry, line }, why, color) {
-  const page = `${REPO}/blob/main/handbook/${entry.id}.md`;
+  const page = `${SITE}/${entry.id}/`; // the website has one page per entry
   const text = `${quote(line)}**${why}**\n${flow(entry.why)}\n\n**Fix**\n${flow(entry.fix)}`;
   const more = (entry.links ?? []).map((link) => `[${new URL(link).hostname}](${link})`).join(" · ");
   return {
@@ -77,7 +78,7 @@ export function explained({ findings, unknown }) {
       cards,
     });
   }
-  const buttons = [["Add this error", `${REPO}/issues/new?template=add_error.yml`], ["Handbook", `${REPO}/tree/main/handbook/errors`]];
+  const buttons = [["Add this error", `${REPO}/issues/new?template=add_error.yml`], ["All errors", `${SITE}/errors/`]];
   if (unknown.length === 0) {
     return answer({ text: "I can't see an error in this text. Paste the lines that contain words like \"error\" or \"exception\".", buttons: buttons.slice(1) });
   }
@@ -92,7 +93,7 @@ export function checked(findings) {
   if (findings.length === 0) {
     return answer({
       text: "I found no known problem in this code. That doesn't prove it is secure: I only know the patterns in the handbook, and I read one line at a time.",
-      buttons: [["What I can find", `${REPO}/tree/main/handbook/security`]],
+      buttons: [["What I can find", `${SITE}/security/`]],
     });
   }
   const cards = findings.slice(0, MAX_CARDS).map((f) => card(f, "Risk", YELLOW));
