@@ -4,6 +4,10 @@ name = "oopsie"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
+# Every minute, Oopsie looks for new people. See welcome.js.
+[triggers]
+crons = ["* * * * *"]
+
 [vars]
 # Not a secret: it only proves that a request comes from Discord.
 DISCORD_PUBLIC_KEY = "8ced64771c5881228a6b10b440e1e4717408a8e6bf9cfaf4a51a5972b8c16aef"

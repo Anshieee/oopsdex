@@ -7,6 +7,8 @@
 | `/contribute` | Shows a beginner task |
 | **Explain this error** | The same as `/explain`, for a message in the server: hold it (phone) or right-click it, then **Apps** |
 
+It also welcomes each new person in `#introductions`.
+
 Only the person who asks sees the answer. Oopsie saves nothing, and it answers only from
 the [handbook](../handbook), without AI.
 
@@ -24,6 +26,7 @@ node --test bot/bot.test.js
 | `worker.js` | Receives a command and chooses the answer |
 | `search.js` | Finds errors and problems, with the same rules as the program |
 | `reply.js` | Writes the messages |
+| `welcome.js` | Welcomes new people |
 | `commands.js` | The list of commands, and sends it to Discord |
 | `export.go` | Turns the handbook into JSON |
 
@@ -33,6 +36,9 @@ After a merge, [bot.yml](../.github/workflows/bot.yml) publishes it on Cloudflar
 needs the repository secret `CLOUDFLARE_API_TOKEN`, made with Cloudflare's template
 "Edit Cloudflare Workers". If the token can use several accounts, also set
 `CLOUDFLARE_ACCOUNT_ID`.
+
+To welcome new people, Oopsie also needs its own token, as the secret `DISCORD_BOT_TOKEN`.
+Without it, only the commands work.
 
 Only once: put the address of the worker into the Discord app, under **General
 Information** > **Interactions Endpoint URL**. After a change in `commands.js`, run that file.

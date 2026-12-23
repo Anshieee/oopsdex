@@ -6,6 +6,7 @@ import handbook from "./handbook.json" with { type: "json" };
 import { commands } from "./commands.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { check, explain, prepare } from "./search.js";
+import { waiting, welcome, welcomeAll } from "./welcome.js";
 import worker, { respond } from "./worker.js";
 
 const { errors, checks } = prepare(handbook);
@@ -142,4 +143,45 @@ test("stays fast with hostile text", () => {
       assert.ok(took < 200, `${lang} took ${Math.round(took)} ms for ${text.slice(0, 20)}`);
     }
   }
+});
+
+const OOPSIE = "1585292250471071817";
+const joined = (id, minutesAgo, author = {}) =>
+  ({ id, type: 7, timestamp: new Date(Date.now() - minutesAgo * 60_000).toISOString(), author: { id: `person${id}`, ...author } });
+const written = (id, author, to) => ({ id, type: 19, timestamp: new Date().toISOString(), author: { id: author }, message_reference: { message_id: to } });
+
+test("welcomes every new person once", () => {
+  const messages = [ // the newest first, like Discord sends them
+    joined("8", 1),
+    written("7", "somebody", "6"), // a person said hi, but Oopsie didn't
+    joined("6", 2),
+    written("5", OOPSIE, "4"),
+    joined("4", 3),
+    joined("3", 4, { bot: true }),
+    { ...joined("2", 5), type: 0 }, // a normal message
+    joined("1", 61), // before Oopsie could do this
+  ];
+  assert.deepEqual(waiting(messages, Date.now()).map((m) => m.id), ["6", "8"]);
+  assert.equal(waiting(Array.from({ length: 50 }, (_, i) => joined(String(i), 1)), Date.now()).length, 5);
+
+  const message = welcome(joined("8", 1));
+  assert.ok(message.content.includes("<@person8>") && message.content.length < 2000);
+  assert.deepEqual(message.allowed_mentions, { users: ["person8"] });
+  assert.equal(message.message_reference.message_id, "8");
+});
+
+test("only welcomes with a token, and tries again after a problem", async (t) => {
+  const sent = [];
+  let status = 200;
+  t.mock.method(globalThis, "fetch", async (url, { method, headers, body }) => {
+    assert.equal(headers.Authorization, "Bot secret");
+    if (method === "POST") sent.push(JSON.parse(body));
+    return Response.json(method === "GET" ? [joined("1", 1)] : {}, { status });
+  });
+  await worker.scheduled({}, {});
+  assert.equal(fetch.mock.callCount(), 0);
+  await worker.scheduled({}, { DISCORD_BOT_TOKEN: "secret" });
+  assert.equal(sent.length, 1);
+  status = 500;
+  await assert.rejects(welcomeAll("secret"), /^Error: Discord said 500$/);
 });

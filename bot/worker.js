@@ -3,6 +3,7 @@
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
 import { checked, explained, form, say, task } from "./reply.js";
+import { welcomeAll } from "./welcome.js";
 
 const { errors, checks } = prepare(handbook);
 
@@ -24,6 +25,11 @@ export default {
       reply = say("Oops, something went wrong on my side. Please tell a Maintainer.");
     }
     return Response.json(reply);
+  },
+
+  // Every minute. Without the token, Oopsie still answers commands.
+  async scheduled(event, env) {
+    if (env.DISCORD_BOT_TOKEN) await welcomeAll(env.DISCORD_BOT_TOKEN);
   },
 };
 
