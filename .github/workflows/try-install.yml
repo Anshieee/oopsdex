@@ -11,19 +11,19 @@ jobs:
       fail-fast: false
       matrix:
         shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - name: One command
-        shell: ${{ matrix.shell }} {0}
         run: |
           curl.exe -fL -o "$env:LOCALAPPDATA\Microsoft\WindowsApps\oopsdex.exe" https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_windows_amd64.exe
       - name: In a new terminal
-        shell: ${{ matrix.shell }} {0}
         run: |
           [Environment]::GetEnvironmentVariable("Path", "User")
           oopsdex --version
           oopsdex explain "npm error code ERESOLVE"
       - name: With the downloaded file
-        shell: ${{ matrix.shell }} {0}
         run: |
           mkdir -Force ~\Downloads | Out-Null
           curl.exe -sfL -o "$HOME\Downloads\oopsdex_windows_amd64.exe" https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_windows_amd64.exe
