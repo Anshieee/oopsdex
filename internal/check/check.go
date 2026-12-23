@@ -12,6 +12,9 @@ import (
 	"github.com/ultradevx/oopsdex/internal/project"
 )
 
+// Languages is what the handbook has checks for.
+const Languages = "PHP, JavaScript, TypeScript, Python, Go and Rust"
+
 // maxFile is the largest file that is read. Code written by people is smaller;
 // bigger files are generated.
 const maxFile = 1 << 20

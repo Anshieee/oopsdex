@@ -11,8 +11,6 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
-const newEntryURL = "https://github.com/ultradevx/oopsdex/issues/new/choose"
-
 func printReports(w io.Writer, sources []source) {
 	for i, s := range sources {
 		if len(sources) > 1 {
@@ -48,7 +46,7 @@ func printReport(w io.Writer, r explain.Report) {
 	for _, u := range r.Unknown {
 		fmt.Fprintf(w, "   line %s: %s\n", thousands(u.Line), u.Text)
 	}
-	fmt.Fprintf(w, "\nSolved it? Help the next developer by adding it: %s\n", newEntryURL)
+	fmt.Fprintf(w, "\nSolved it? Help the next developer by adding it: %s\n", handbook.NewEntryURL)
 	fmt.Fprintln(w, "(Remove passwords, keys and personal data before you share an error.)")
 }
 

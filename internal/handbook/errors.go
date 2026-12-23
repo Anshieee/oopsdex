@@ -7,6 +7,9 @@ import (
 	"io/fs"
 )
 
+// NewEntryURL is where people can add what the handbook doesn't know yet.
+const NewEntryURL = "https://github.com/ultradevx/oopsdex/issues/new/choose"
+
 // Entry explains one error. It is one file in handbook/errors/, described in
 // CONTRIBUTING.md.
 type Entry struct {

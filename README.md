@@ -9,7 +9,7 @@ Laravel, Django, Node, Docker, Go, Rust… Point it at a log or paste an error, 
 get the cause and the fix. Point it at your project, and it shows possible
 security problems in the code.
 
-> 🚧 **Early stage.** `oopsdex explain` and `oopsdex check` work, and the handbook
+> 🚧 **Early stage.** `oopsdex explain`, `check` and `dashboard` work, and the handbook
 > is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
 **[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
@@ -46,6 +46,8 @@ oopsdex explain "npm error code ERESOLVE"    # an error you paste
 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
+
+oopsdex dashboard                            # both for this folder, in one screen
 
 oopsdex list                                 # everything in the handbook
 oopsdex list laravel                         # only one stack
@@ -130,6 +132,18 @@ comes from, so some results are fine, and it misses problems that it has no patt
 for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
 comment to the line: `oopsdex:ignore` and the reason.
 
+## Dashboard
+
+`oopsdex dashboard` finds the logs of your project, and shows the known errors and the
+possible security problems in one terminal screen:
+
+![The dashboard shows six errors of the project my-shop, with the file of each one](docs/dashboard.png)
+
+Press Enter to see the cause or risk, the fix and every place. It reads `*.log` in the
+project folder and in folders called `log` or `logs` (like Laravel's `storage/logs`),
+plus `npm-debug.log` and `yarn-error.log`. It never changes your files and works offline.
+Of a very large log, it reads the last 20 MB; `oopsdex explain` reads all of it.
+
 ## Skills for Claude Code
 
 If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
@@ -185,14 +199,14 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] 22 errors for Laravel, PHP, Node, npm, Python, Docker and Go
-- [x] `oopsdex check`: 25 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
+- [x] `oopsdex check`: 27 security checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
+- [x] `oopsdex dashboard`: errors and security problems in one terminal screen
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Go, and Rust, which prove the handbook with real errors and real attacks
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 
 **Next, in this order**
 
-- [ ] `oopsdex dashboard`: errors and security problems in one terminal screen
 - [ ] `oopsdex watch`: shows your app's requests and responses while you develop,
   and marks unknown destinations
 - [ ] A website with one page per error
@@ -213,7 +227,7 @@ pages whether they are down. Unlike `explain`, it needs internet.
 ```sh
 oopsdex scan path/to/your/project   # check the services a project uses
 oopsdex status                      # check every service Oopsdex knows
-oopsdex serve                       # dashboard at http://localhost:8080
+oopsdex serve                       # the same as a web page at http://localhost:8080
 ```
 
 ## Contributing

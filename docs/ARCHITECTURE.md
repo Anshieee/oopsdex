@@ -8,7 +8,8 @@ Every feature works the same way:
 read something  →  check it against the handbook  →  report what was found
 ```
 
-`oopsdex explain` reads logs. `oopsdex check` reads code.
+`oopsdex explain` reads logs. `oopsdex check` reads code. `oopsdex dashboard` does both
+for a whole project.
 
 ## Folders
 
@@ -23,8 +24,9 @@ read something  →  check it against the handbook  →  report what was found
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding |
-| `internal/explain/` | Finds known errors in a log |
+| `internal/explain/` | Finds known errors in a log, or in all logs of a project |
 | `internal/check/` | Finds possible security problems in code |
+| `internal/dashboard/` | Shows the results of both in one terminal screen |
 | `internal/project/` | Knows which files are a project's own code, and its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
@@ -33,9 +35,10 @@ Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:
 
 ```
-main → cli ─→ explain → handbook, logs
-           ├→ check   → handbook, logs, project
-           └→ outage  → project
+main → cli ─→ dashboard → explain, check, project
+           ├→ explain   → handbook, logs, project
+           ├→ check     → handbook, logs, project
+           └→ outage    → project
 ```
 
 ## Rules
@@ -49,8 +52,8 @@ main → cli ─→ explain → handbook, logs
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
    that an app is secure.
 5. **No empty folders.** A folder is added together with the first thing in it.
-6. **Few dependencies.** Today there are none. A new one needs a good reason in
-   its pull request.
+6. **Few dependencies.** Today there is one: `golang.org/x/term` from the Go team, which
+   reads single keys on every system. A new one needs a good reason in its pull request.
 
 ## How `oopsdex check` works
 
@@ -59,6 +62,21 @@ file. That is simple, fast, and lets anyone add a check, but it can't follow a v
 through the program. So every check proves two things in the tests: it finds its
 `unsafe` code and leaves its `safe` code alone. New checks are also tried on real
 projects, because false alarms make people stop reading.
+
+## How `oopsdex dashboard` works
+
+It doesn't find anything itself. `explain` and `check` do, and the dashboard shows what
+they return. The package has three parts:
+
+- `content.go` turns the results into two lists.
+- `screen.go` and `draw.go` hold the state and draw it as rows of text. They don't know
+  about a terminal, so the tests press keys and read the screen.
+- `run.go` and `terminal.go` connect that to a real terminal. They put it back as it was
+  at the end, also after a signal or a crash.
+
+Log lines and file names come from outside and could contain codes that control the
+terminal. So text is cleaned before it is laid out, and `encode` cleans it once more: it
+is the only function that writes terminal codes.
 
 ## How the skills work
 
@@ -89,10 +107,6 @@ but they stay marked as "not tested yet" until they have one.
 ## What comes next
 
 These parts don't exist yet. They are written down so that new work fits them.
-
-### Dashboard: `oopsdex dashboard`
-
-Errors and security in the terminal, in two tabs.
 
 ### Live requests: `oopsdex watch`
 

@@ -122,7 +122,7 @@ func TestExplainNothingKnown(t *testing.T) {
 	if code != exitNothing {
 		t.Errorf("exit code %d, want %d", code, exitNothing)
 	}
-	if strings.Count(out, "flux capacitor") != 1 || !strings.Contains(out, "line 2") || !strings.Contains(out, newEntryURL) {
+	if strings.Count(out, "flux capacitor") != 1 || !strings.Contains(out, "line 2") || !strings.Contains(out, handbook.NewEntryURL) {
 		t.Errorf("the unknown error should be shown once, with a link:\n%s", out)
 	}
 
@@ -177,6 +177,10 @@ func TestMistakes(t *testing.T) {
 		{[]string{"show"}, "give one ID"},
 		{[]string{"show", "nope"}, "no entry"},
 		{[]string{"scan", "no-such-folder"}, "no-such-folder"},
+		{[]string{"dashboard", "no-such-folder"}, "no folder called"},
+		{[]string{"dashboard", ".", "."}, "dashboard reads one folder"},
+		{[]string{"dashboard", "--json"}, "unknown option"},
+		{[]string{"dashboard"}, `needs a terminal window, and this isn't one. For files, pipes and CI, use "oopsdex explain <file>" and "oopsdex check [folder]"`},
 	} {
 		code, out, errOut := oopsdex("", tt.args...)
 		if code != exitFailure || !strings.Contains(errOut, tt.want) || out != "" {

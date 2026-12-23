@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/outage"
@@ -28,13 +29,14 @@ Usage:
   oopsdex explain "<error text>"   explain an error you paste in quotes
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex check [folder]           find possible security problems in your code
+  oopsdex dashboard [folder]       both for a whole project, in one terminal screen
   oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
 
 Outage check (needs internet):
   oopsdex status                   check every service Oopsdex knows
   oopsdex scan [folder]            check the services a project uses
-  oopsdex serve [folder]           the same as a dashboard at http://localhost:8080
+  oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
   --json                           print the result of explain or check as JSON
@@ -89,7 +91,7 @@ func (a App) Run(args []string) int {
 		fmt.Fprintln(stdout, "oopsdex", versionString(a.Version))
 		return exitOK
 
-	case "explain", "check", "list", "show":
+	case "explain", "check", "dashboard", "list", "show":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -104,6 +106,8 @@ func (a App) Run(args []string) int {
 			code, err = runExplain(args, entries, stdin, stdout, stderr)
 		case "check":
 			code, err = runCheck(args, checks, stdout)
+		case "dashboard":
+			code, err = runDashboard(args, entries, checks, stdin, stdout)
 		case "list":
 			code, err = runList(args, entries, checks, stdout)
 		case "show":
@@ -251,26 +255,9 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 			folders = append(folders, a)
 		}
 	}
-	if len(folders) > 1 {
-		return 0, errors.New("check reads one folder at a time")
-	}
-	folder := "."
-	if len(folders) == 1 {
-		folder = folders[0]
-	}
-	info, err := os.Stat(folder)
-	if errors.Is(err, os.ErrNotExist) {
-		return 0, fmt.Errorf("there is no folder called %q", folder)
-	}
+	folder, err := projectFolder("check", folders)
 	if err != nil {
 		return 0, err
-	}
-	if !info.IsDir() {
-		return 0, fmt.Errorf("%s is a file. Give the folder of a project", folder)
-	}
-
-	if real, err := filepath.EvalSymlinks(folder); err == nil {
-		folder = real // a link to a folder isn't followed otherwise
 	}
 
 	report, err := check.Project(folder, checks)
@@ -279,7 +266,7 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	}
 	if report.Files == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
-		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows PHP, JavaScript, TypeScript, Python, Go and Rust", folder)
+		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s", folder, check.Languages)
 	}
 	code := exitOK
 	if len(report.Findings) > 0 {
@@ -294,6 +281,46 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	}
 	printCheck(stdout, report, frameworks)
 	return code, nil
+}
+
+// projectFolder returns the folder that a command must read: the one the user
+// gave, or the current one.
+func projectFolder(cmd string, folders []string) (string, error) {
+	if len(folders) > 1 {
+		return "", fmt.Errorf("%s reads one folder at a time", cmd)
+	}
+	folder := "."
+	if len(folders) == 1 {
+		folder = folders[0]
+	}
+	info, err := os.Stat(folder)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("there is no folder called %q", folder)
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("%s is a file. Give the folder of a project", folder)
+	}
+
+	if real, err := filepath.EvalSymlinks(folder); err == nil {
+		folder = real // a link to a folder isn't followed otherwise
+	}
+	return folder, nil
+}
+
+func runDashboard(args []string, entries []handbook.Entry, checks []handbook.Check, stdin io.Reader, stdout io.Writer) (int, error) {
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
+			return 0, fmt.Errorf("unknown option %s", a)
+		}
+	}
+	folder, err := projectFolder("dashboard", args)
+	if err != nil {
+		return 0, err
+	}
+	return exitOK, dashboard.Run(stdin, stdout, folder, entries, checks)
 }
 
 func runList(args []string, entries []handbook.Entry, checks []handbook.Check, stdout io.Writer) (int, error) {
