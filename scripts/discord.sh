@@ -16,14 +16,16 @@ repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
 url=https://github.com/$repo
 all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
-# post <channel> <text> posts as Oopsie, with the picture for that channel. Names
-# and titles come from other people, so they can't mention anybody (allowed_mentions).
+# post <channel> <text> [everyone] posts as Oopsie, with the picture for that channel.
+# Names and titles come from other people, so they can't mention anybody
+# (allowed_mentions). Only use "everyone" for text that is all ours.
 # Flag 4 hides the link previews.
 post() {
   local secret=DISCORD_$1 body
   local webhook=${!secret:-}
-  body=$(jq -n --arg text "$2" --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie/${1,,}.png" '{
-    username: "Oopsie", avatar_url: $avatar, content: $text[:2000], flags: 4, allowed_mentions: {parse: []}
+  body=$(jq -n --arg text "$2" --arg mention "${3:-}" \
+    --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie/${1,,}.png" '{
+    username: "Oopsie", avatar_url: $avatar, content: $text[:2000], flags: 4, allowed_mentions: {parse: [$mention | select(. != "")]}
   }')
   if [ -n "${DRY_RUN:-}" ]; then
     echo "$1 $body"
@@ -50,9 +52,9 @@ post() {
 plain() { tr -s '[:cntrl:]' ' ' <<<"$1" | sed 's/[][\\*_~`|<>()#]/\\&/g; s/ *$//'; }
 
 release() {
-  post ANNOUNCEMENTS "**Oopsdex $1 is out** 🎉
+  post ANNOUNCEMENTS "@everyone **Oopsdex $1 is out** 🎉
 
-What is new, and the download for Windows, macOS and Linux: $url/releases/tag/$1"
+What is new, and the download for Windows, macOS and Linux: $url/releases/tag/$1" everyone
 }
 
 merged() {
