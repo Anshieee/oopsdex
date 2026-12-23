@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -261,7 +262,29 @@ func (s *site) build() (map[string][]byte, error) {
 		files[strings.TrimPrefix(name, "static/")], err = staticFiles.ReadFile(name)
 		return err
 	})
+	addVersion(files)
 	return files, err
+}
+
+// addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
+// keep files for a while, and the new name stops them from mixing a new page with old files.
+func addVersion(files map[string][]byte) {
+	kept := []string{"style.css", "page.js", "search.js", "search.json"}
+	hash := sha256.New()
+	for _, name := range kept {
+		hash.Write(files[name])
+	}
+	version := fmt.Sprintf("?v=%x", hash.Sum(nil)[:4])
+	var names []string
+	for _, name := range kept {
+		names = append(names, name+`"`, name+version+`"`)
+	}
+	add := strings.NewReplacer(names...)
+	for name, data := range files {
+		if name == "page.js" || path.Ext(name) == ".html" {
+			files[name] = []byte(add.Replace(string(data)))
+		}
+	}
 }
 
 // sitemap lists all pages for search engines.

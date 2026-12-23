@@ -40,6 +40,7 @@ func TestLinks(t *testing.T) {
 		}
 		for _, m := range link.FindAllStringSubmatch(string(data), -1) {
 			target, anchor, _ := strings.Cut(m[1], "#")
+			target, _, _ = strings.Cut(target, "?v=")
 			file, ours := strings.CutPrefix(target, testURL)
 			switch {
 			case ours:
@@ -159,6 +160,38 @@ func TestSharedLinks(t *testing.T) {
 	}
 	if strings.Contains(string(files["404.html"]), "og:") {
 		t.Error("404.html must not look like a page to share")
+	}
+}
+
+// TestFileVersion checks that a new version of the website never uses files that a browser kept
+// from the old one.
+func TestFileVersion(t *testing.T) {
+	_, files := buildSite(t)
+	_, rest, _ := strings.Cut(string(files["index.html"]), "style.css?v=")
+	version, _, _ := strings.Cut(rest, `"`)
+	if len(version) != 8 {
+		t.Fatalf("the start page asks for style.css with the version %q", version)
+	}
+	for name, data := range files {
+		var want []string
+		switch {
+		case path.Ext(name) == ".html":
+			want = []string{"style.css", "page.js"}
+		case name == "page.js":
+			want = []string{"search.js", "search.json"}
+		}
+		for _, file := range want {
+			if !strings.Contains(string(data), file+"?v="+version+`"`) {
+				t.Errorf("%s asks for %s without the version", name, file)
+			}
+		}
+	}
+
+	files["style.css"] = append(files["style.css"], "body { color: red }"...)
+	files["index.html"] = []byte(`<link href="style.css">`)
+	addVersion(files)
+	if strings.Contains(string(files["index.html"]), version) {
+		t.Error("the version stays the same after a change")
 	}
 }
 
