@@ -1,0 +1,48 @@
+name: Discord
+
+# Posts news in our Discord server: a thank-you for merged pull requests, new
+# handbook entries, and one beginner task every Monday. Releases are announced by
+# release.yml, because a release made by a workflow doesn't start another one.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 13 * * 1"
+  workflow_dispatch:
+    inputs:
+      post:
+        description: What to post
+        type: choice
+        options: [test, task]
+
+# It only reads. It starts after a merge, so code from a pull request that nobody
+# has looked at never runs here and can't see the secrets.
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  post:
+    if: github.repository == 'ultradevx/oopsdex' # not in forks
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_GENERAL: ${{ secrets.DISCORD_GENERAL }}
+      DISCORD_ERRORS: ${{ secrets.DISCORD_ERRORS }}
+      DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the script compares commits
+      - name: Thank for merged pull requests and show new entries
+        if: github.event_name == 'push'
+        run: ./scripts/discord.sh merged "${{ github.event.before }}" "$GITHUB_SHA"
+      - name: Post the beginner task of the week
+        if: github.event_name == 'schedule'
+        run: ./scripts/discord.sh task
+      - name: Post what was chosen
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          POST: ${{ inputs.post }}
+        run: ./scripts/discord.sh "$POST"

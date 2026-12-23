@@ -38,3 +38,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         # Creates the tag too, if it doesn't exist yet.
         run: gh release create "$VERSION" dist/* --target "$GITHUB_SHA" --generate-notes
+      - name: Announce it on Discord
+        continue-on-error: true # the release is out, even if Discord is down
+        env:
+          DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
+        run: ./scripts/discord.sh release "$VERSION"

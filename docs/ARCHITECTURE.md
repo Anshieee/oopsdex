@@ -27,7 +27,7 @@ read something  →  check it against the handbook  →  report what was found
 | `internal/check/` | Finds possible security problems in code |
 | `internal/project/` | Knows which files are a project's own code, and its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
-| `scripts/` | Building releases and creating starter issues |
+| `scripts/` | Building releases, creating starter issues, and news for our Discord server |
 
 Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:

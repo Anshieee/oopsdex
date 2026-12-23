@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Posts news in our Discord server. Used by .github/workflows/discord.yml and release.yml.
+#
+#   scripts/discord.sh release v0.3.0         a new release, in #announcements
+#   scripts/discord.sh merged <from> <to>     what these commits brought: a thank-you in
+#                                             #general and new entries in #errors
+#   scripts/discord.sh task                   an open beginner task, in #general
+#   scripts/discord.sh test                   a short message in each channel
+#
+# Each channel has a webhook. Its address is a secret, because everybody who knows it
+# can post there: DISCORD_ANNOUNCEMENTS, DISCORD_GENERAL and DISCORD_ERRORS. Without
+# one, nothing is posted there. DRY_RUN=1 prints the messages instead.
+set -euo pipefail
+
+repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
+url=https://github.com/$repo
+all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
+
+# post <channel> <text> posts as Oopsie. Names and titles come from other people, so
+# they can't mention anybody (allowed_mentions). Flag 4 hides the link previews.
+post() {
+  local secret=DISCORD_$1 body
+  local webhook=${!secret:-}
+  body=$(jq -n --arg text "$2" --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie.png" '{
+    username: "Oopsie", avatar_url: $avatar, content: $text[:2000], flags: 4, allowed_mentions: {parse: []}
+  }')
+  if [ -n "${DRY_RUN:-}" ]; then
+    echo "$1 $body"
+    return
+  fi
+  webhook=$(tr -d '[:space:]' <<<"$webhook")
+  if [ -z "$webhook" ]; then
+    echo "::notice::The secret $secret is not set, so nothing was posted there."
+    return
+  fi
+  if ! [[ $webhook =~ ^https://(discord|discordapp)\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$ ]]; then
+    echo "::error::The secret $secret is not the address of a Discord webhook."
+    return 1
+  fi
+  if ! curl --silent --show-error --fail --retry 3 --max-time 20 --output /dev/null \
+    --header 'Content-Type: application/json' --data-binary @- "$webhook" <<<"$body"; then
+    echo "::error::Discord didn't accept the message for $secret. Does the webhook still exist?"
+    return 1
+  fi
+  echo "Posted with $secret."
+}
+
+# plain makes text from other people safe to show: one line, without formatting.
+plain() { tr -s '[:cntrl:]' ' ' <<<"$1" | sed 's/[][\\*_~`|<>()#]/\\&/g; s/ *$//'; }
+
+release() {
+  post ANNOUNCEMENTS "**Oopsdex $1 is out** 🎉
+
+What is new, and the download for Windows, macOS and Linux: $url/releases/tag/$1"
+}
+
+merged() {
+  local commit
+  for commit in $(git rev-list --reverse "$1..$2"); do
+    thank "$commit"
+    new_entries "$commit"
+  done
+}
+
+# thank thanks the author of the pull request that brought a commit.
+thank() {
+  local pull author number title count
+  pull=$(gh api "repos/$repo/commits/$1/pulls" --jq '[.[] | select(.merged_at)][0] // empty')
+  if [ -z "$pull" ]; then return; fi
+  author=$(jq -r .user.login <<<"$pull")
+  number=$(jq -r .number <<<"$pull")
+  title=$(plain "$(jq -r .title <<<"$pull")")
+  if [ "$author" = "${repo%/*}" ] || [ "$(jq -r .user.type <<<"$pull")" = Bot ]; then return; fi
+
+  local text="**Thank you, $(plain "$author")!** 💛 Your pull request is merged: [$title]($url/pull/$number)"
+  # GitHub's search can be a little late, so it finds 0 or 1 for the first one.
+  count=$(gh api -X GET search/issues -f q="repo:$repo is:pr is:merged author:$author" --jq .total_count) || count=2
+  if [ "$count" -le 1 ]; then
+    text+="
+
+It's your first one here, welcome! Write a message in this channel to get the **Contributor** role."
+  fi
+  post GENERAL "$text"
+}
+
+# new_entries tells about the handbook entries that a commit added.
+new_entries() {
+  local file title kind list='' count=0
+  while IFS= read -r file; do
+    title=$(git show "$1:$file" | sed -n "s/^title: *//p" | head -1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")
+    kind='Error'
+    if [[ $file == handbook/security/* ]]; then kind='Security check'; fi
+    count=$((count + 1))
+    if [ "$count" -le 8 ]; then list+="
+• **$kind:** [$(plain "$title")]($url/blob/main/$file)"; fi
+  done < <(git show --format= --name-only --diff-filter=A "$1" -- 'handbook/*.md' ':!*/_template.md')
+  if [ "$count" -eq 0 ]; then return; fi
+  if [ "$count" -gt 8 ]; then list+="
+• … and $((count - 8)) more"; fi
+  post ERRORS "**New in the handbook** 📖
+$list
+
+They are part of the next release. Do you know one that is missing? $url/blob/main/CONTRIBUTING.md"
+}
+
+# task picks one beginner task that nobody works on yet.
+task() {
+  local issue
+  issue=$(gh api "repos/$repo/issues?labels=good%20first%20issue&state=open&assignee=none&per_page=100" \
+    --jq '.[] | select(.pull_request | not) | "\(.number) \(.title)"' | shuf -n 1)
+  if [ -z "$issue" ]; then
+    echo "::notice::There is no open beginner task."
+    return
+  fi
+  post GENERAL "**Beginner task of the week** 🛠️
+
+[$(plain "${issue#* }")]($url/issues/${issue%% *})
+
+It's one small text file, and you don't need Go for it. Want it? Write a comment on the task, and ask in this channel if you get stuck. Here are all tasks: $all_tasks"
+}
+
+test_channels() {
+  local channel failed=0
+  for channel in ANNOUNCEMENTS GENERAL ERRORS; do
+    post "$channel" "Hi, I'm Oopsie! 👋 This is a test. From now on, I post news from GitHub here." || failed=1
+  done
+  return "$failed"
+}
+
+case ${1:-} in
+  release) release "$2" ;;
+  merged) merged "$2" "$3" ;;
+  task) task ;;
+  test) test_channels ;;
+  *) sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//' && exit 1 ;;
+esac
