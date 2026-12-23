@@ -40,6 +40,9 @@ versions and checksums are on the
 go install github.com/ultradevx/oopsdex@latest
 ```
 
+**To update,** run `oopsdex update`. It asks GitHub for the newest version and shows the
+command for your computer.
+
 ## Use
 
 ```sh
@@ -59,6 +62,8 @@ oopsdex dashboard --app 8000                 # also the requests to your app on 
 oopsdex list                                 # everything in the handbook
 oopsdex list laravel                         # only one stack
 oopsdex show missing-app-key                 # one entry
+
+oopsdex update                               # is there a newer version? (needs internet)
 ```
 
 For scripts and CI, add `--json` to `explain`, `check` or `watch`. `explain` exits with 0 if

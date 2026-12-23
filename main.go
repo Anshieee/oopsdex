@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/ultradevx/oopsdex/internal/cli"
+	"github.com/ultradevx/oopsdex/internal/update"
 )
 
 // The handbook is built into the program, so it works offline. Files whose
@@ -21,7 +22,8 @@ var version = ""
 func main() {
 	app := cli.App{
 		Handbook: handbookFiles,
-		Version:  version,
+		Program:  update.This(version),
+		Releases: update.Releases,
 		Stdin:    os.Stdin,
 		Stdout:   os.Stdout,
 		Stderr:   os.Stderr,

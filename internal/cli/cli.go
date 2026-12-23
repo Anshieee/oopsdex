@@ -10,10 +10,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/ultradevx/oopsdex/internal/check"
@@ -22,6 +22,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/outage"
 	"github.com/ultradevx/oopsdex/internal/project"
+	"github.com/ultradevx/oopsdex/internal/update"
 	"github.com/ultradevx/oopsdex/internal/watch"
 )
 
@@ -38,6 +39,7 @@ Usage:
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
+  oopsdex update                   is there a newer version? (needs internet)
 
 Outage check (needs internet):
   oopsdex status                   check every service Oopsdex knows
@@ -54,21 +56,23 @@ Exit codes:
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
   scan      0 = fine, 1 = a service is down
+  update    0 = you have the newest version, 1 = there is a newer one
   all       2 = something went wrong
 `
 
 const (
 	exitOK      = 0
 	exitNothing = 1 // explain found no known error
-	exitProblem = 1 // check or watch found something to look at, or scan a service that is down
+	exitProblem = 1 // check or watch found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
 
 // App is the whole program. What it needs from outside is a field, so tests can
 // run it without a terminal.
 type App struct {
-	Handbook fs.FS  // contains the handbook/ folder
-	Version  string // empty when it isn't a release build
+	Handbook fs.FS          // contains the handbook/ folder
+	Program  update.Program // this copy of Oopsdex
+	Releases string         // the address that leads to the newest release
 	Stdin    io.Reader
 	Stdout   io.Writer
 	Stderr   io.Writer
@@ -100,8 +104,18 @@ func (a App) Run(args []string) int {
 		return exitOK
 
 	case "version", "--version":
-		fmt.Fprintln(stdout, "oopsdex", versionString(a.Version))
+		fmt.Fprintln(stdout, "oopsdex", a.Program.Version)
+		if hint := ageHint(a.Program, time.Now()); hint != "" {
+			fmt.Fprintln(stderr, hint, "Look for a newer version: oopsdex update")
+		}
 		return exitOK
+
+	case "update":
+		code, err := runUpdate(args, a.Program, a.Releases, stdout)
+		if err != nil {
+			return fail(err)
+		}
+		return code
 
 	case "explain", "check", "watch", "dashboard", "list", "show":
 		entries, err := handbook.LoadErrors(a.Handbook)
@@ -119,7 +133,7 @@ func (a App) Run(args []string) int {
 		var code int
 		switch cmd {
 		case "explain":
-			code, err = runExplain(args, entries, stdin, stdout, stderr)
+			code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), stdin, stdout, stderr)
 		case "check":
 			code, err = runCheck(args, checks, stdout)
 		case "watch":
@@ -179,7 +193,7 @@ func (a App) Run(args []string) int {
 	return exitFailure
 }
 
-func runExplain(args []string, entries []handbook.Entry, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+func runExplain(args []string, entries []handbook.Entry, ageHint string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	asJSON := false
 	var inputs []string
 	for _, a := range args {
@@ -215,6 +229,12 @@ func runExplain(args []string, entries []handbook.Entry, stdin io.Reader, stdout
 		return code, printJSON(stdout, sources)
 	}
 	printReports(stdout, sources)
+	unknown := slices.ContainsFunc(sources, func(s source) bool {
+		return len(s.report.Findings) == 0 && len(s.report.Unknown) > 0
+	})
+	if unknown && ageHint != "" {
+		fmt.Fprintf(stdout, "\n%s A newer version may know this error: oopsdex update\n", ageHint)
+	}
 	return code, nil
 }
 
@@ -488,13 +508,38 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	return 0, fmt.Errorf("%q can mean several entries. Give the whole ID:\n  %s", want, strings.Join(ids, "\n  "))
 }
 
-func versionString(version string) string {
-	if version != "" {
-		return version
+// runUpdate shows whether there is a newer version, and the command that installs it.
+func runUpdate(args []string, p update.Program, releases string, stdout io.Writer) (int, error) {
+	if len(args) > 0 {
+		return 0, fmt.Errorf("update needs nothing after it, but got %q", args[0])
 	}
-	// Set by "go install github.com/ultradevx/oopsdex@latest".
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
-		return info.Main.Version
+	newest, err := update.Newest(releases)
+	if err != nil {
+		return 0, err
 	}
-	return "(development)"
+	order, known := update.Compare(p.Version, newest)
+	switch {
+	case !known:
+		fmt.Fprintf(stdout, "You built this copy from the code. The newest version is %s.\n", newest)
+	case order == 0:
+		fmt.Fprintf(stdout, "You have the newest version, %s.\n", newest)
+		return exitOK, nil
+	case order > 0:
+		fmt.Fprintf(stdout, "You have %s. It is newer than the newest release, %s.\n", p.Version, newest)
+		return exitOK, nil
+	default:
+		fmt.Fprintf(stdout, "You have %s. The newest version is %s.\n", p.Version, newest)
+	}
+	fmt.Fprintf(stdout, "\nTo update, run:\n  %s\n", p.Command(newest))
+	fmt.Fprintf(stdout, "\nWhat is new: %s\n", update.Releases)
+	return exitProblem, nil
+}
+
+// ageHint tells the user that their copy is old, or is empty.
+func ageHint(p update.Program, now time.Time) string {
+	days, old := p.Old(now)
+	if !old {
+		return ""
+	}
+	return fmt.Sprintf("Your copy of Oopsdex is %d days old.", days)
 }

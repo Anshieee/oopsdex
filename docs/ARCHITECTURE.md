@@ -34,6 +34,7 @@ read something  →  check it against the handbook  →  report what was found
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
+| `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
 
 Each folder in `internal/` has one job and its own tests. `cli` uses the others,
@@ -44,7 +45,8 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ explain   → handbook, logs, project
            ├→ check     → handbook, logs, project
            ├→ watch     → handbook, project
-           └→ outage    → project
+           ├→ outage    → project
+           └→ update
 
 project → logs
 ```
@@ -57,6 +59,8 @@ project → logs
    program, the program is missing something general.
 3. **What Oopsdex reads stays on the user's computer.** `explain`, `check`
    and `watch` never use the network. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help.
+   So Oopsdex never looks for updates by itself: only `oopsdex update` asks GitHub. The hint
+   that a copy is old comes from the date of the program file.
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
    that an app is secure.
 5. **No empty folders.** A folder is added together with the first thing in it.
