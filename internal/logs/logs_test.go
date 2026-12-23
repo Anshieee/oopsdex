@@ -2,7 +2,10 @@ package logs
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/binary"
+	"fmt"
+	"math/rand/v2"
 	"reflect"
 	"strings"
 	"testing"
@@ -30,6 +33,19 @@ func toUTF16(s string, order binary.AppendByteOrder) []byte {
 	return b
 }
 
+func compress(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	if _, err := w.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
 func TestEachLine(t *testing.T) {
 	text := "first\r\n\r\nسێیەم 🚧 third"
 	want := []string{"first", "", "سێیەم 🚧 third"}
@@ -43,6 +59,10 @@ func TestEachLine(t *testing.T) {
 		if !reflect.DeepEqual(lines, want) || !reflect.DeepEqual(numbers, []int{1, 2, 3}) {
 			t.Errorf("%s: got %q %v", name, lines, numbers)
 		}
+		lines, numbers = readLines(t, compress(t, data))
+		if !reflect.DeepEqual(lines, want) || !reflect.DeepEqual(numbers, []int{1, 2, 3}) {
+			t.Errorf("%s, compressed: got %q %v", name, lines, numbers)
+		}
 	}
 	if lines, _ := readLines(t, nil); len(lines) != 0 {
 		t.Errorf("empty input: got %q", lines)
@@ -53,6 +73,43 @@ func TestEachLineCutOffUTF16(t *testing.T) {
 	data := toUTF16("abc", binary.LittleEndian)
 	if lines, _ := readLines(t, data[:len(data)-1]); !reflect.DeepEqual(lines, []string{"ab"}) {
 		t.Errorf("got %q", lines)
+	}
+}
+
+func TestEachLineDamagedGzip(t *testing.T) {
+	text := compress(t, []byte("first\nsecond\n"))
+	wide := compress(t, toUTF16("first\nsecond\n", binary.LittleEndian))
+	wrongSum := bytes.Clone(text)
+	wrongSum[len(wrongSum)-8]++
+	for name, data := range map[string][]byte{
+		"only the start":  text[:2],
+		"cut off":         text[:len(text)-10],
+		"cut off, utf-16": wide[:len(wide)-10],
+		"wrong checksum":  wrongSum,
+		"not really gzip": append([]byte{0x1F, 0x8B}, "some text"...),
+	} {
+		if err := EachLine(bytes.NewReader(data), func(int, []byte) {}); err != ErrDamaged {
+			t.Errorf("%s: got the error %v", name, err)
+		}
+	}
+}
+
+// A compressed log is unpacked while it is read, never as a whole.
+func TestEachLineGzipInPieces(t *testing.T) {
+	random := rand.New(rand.NewPCG(1, 2)) // so that it stays large
+	var text bytes.Buffer
+	for text.Len() < 40*MaxPiece {
+		fmt.Fprintf(&text, "%016x\n", random.Uint64())
+	}
+	data := bytes.NewReader(compress(t, text.Bytes()))
+	size, lines := data.Len(), 0
+	err := EachLine(data, func(int, []byte) {
+		if lines++; lines == 1 && size-data.Len() > size/4 {
+			t.Errorf("read %d of %d bytes before the first line", size-data.Len(), size)
+		}
+	})
+	if err != nil || lines != text.Len()/17 {
+		t.Errorf("got %d lines, error %v", lines, err)
 	}
 }
 

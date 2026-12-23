@@ -4,6 +4,7 @@ package logs
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"errors"
 	"io"
 	"unicode/utf16"
@@ -14,11 +15,17 @@ import (
 // megabytes on one line) is read in pieces, so memory use stays small.
 const MaxPiece = 64 * 1024
 
+// ErrDamaged means that a compressed log can't be read to its end.
+var ErrDamaged = errors.New("this compressed log (.gz) is damaged or incomplete")
+
 // EachLine calls fn for every line of a log, without loading the whole log
 // into memory. Pieces of one very long line share a line number. The slice is
 // only valid during the call.
 func EachLine(r io.Reader, fn func(number int, line []byte)) error {
 	br := bufio.NewReaderSize(r, MaxPiece)
+	if start, _ := br.Peek(2); bytes.Equal(start, []byte{0x1F, 0x8B}) { // what every .gz file starts with
+		br = bufio.NewReaderSize(&gzipReader{src: br}, MaxPiece)
+	}
 	bom, _ := br.Peek(3)
 	switch {
 	case bytes.HasPrefix(bom, []byte{0xEF, 0xBB, 0xBF}):
@@ -48,6 +55,25 @@ func EachLine(r io.Reader, fn func(number int, line []byte)) error {
 			return err
 		}
 	}
+}
+
+// gzipReader unpacks a compressed log while reading.
+type gzipReader struct {
+	src *bufio.Reader
+	gz  *gzip.Reader // nil until the first read
+}
+
+func (g *gzipReader) Read(p []byte) (n int, err error) {
+	if g.gz == nil {
+		if g.gz, err = gzip.NewReader(g.src); err != nil {
+			return 0, ErrDamaged
+		}
+	}
+	n, err = g.gz.Read(p)
+	if err != nil && err != io.EOF {
+		err = ErrDamaged
+	}
+	return n, err
 }
 
 // utf16Reader converts UTF-16 text to UTF-8 while reading.

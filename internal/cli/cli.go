@@ -20,6 +20,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/outage"
 	"github.com/ultradevx/oopsdex/internal/project"
 	"github.com/ultradevx/oopsdex/internal/update"
@@ -272,6 +273,9 @@ func explainInput(in string, only bool, entries []handbook.Entry, stdin io.Reade
 		return source{}, fmt.Errorf("%s is a folder. Give a log file, like %s", in, filepath.Join(in, "error.log"))
 	}
 	report, err := explain.Log(f, entries)
+	if errors.Is(err, logs.ErrDamaged) {
+		err = fmt.Errorf("%s: %w", in, err)
+	}
 	return source{name: in, report: report}, err
 }
 

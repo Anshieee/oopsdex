@@ -47,6 +47,7 @@ command for your computer.
 
 ```sh
 oopsdex explain storage/logs/laravel.log     # a log file
+oopsdex explain laravel.log.2.gz             # also a compressed one
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words

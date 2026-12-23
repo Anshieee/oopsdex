@@ -2,7 +2,9 @@ package cli
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,6 +95,30 @@ func TestExplainInputs(t *testing.T) {
 		if len(got) != 1 || got[0].FirstLine != tt.line {
 			t.Errorf("%s: got %+v", name, got)
 		}
+	}
+}
+
+func TestExplainCompressedLog(t *testing.T) {
+	var data bytes.Buffer
+	w := gzip.NewWriter(&data)
+	fmt.Fprintln(w, "ok\nnpm error code ERESOLVE")
+	w.Close()
+	folder := t.TempDir()
+	writeFile(t, folder, "build.log.2.gz", data.String())
+	writeFile(t, folder, "broken.gz", data.String()[:data.Len()/2])
+
+	for name, got := range map[string][]jsonFinding{
+		"file": explainJSON(t, "", filepath.Join(folder, "build.log.2.gz")),
+		"pipe": explainJSON(t, data.String()),
+	} {
+		if len(got) != 1 || got[0].ID != "js/npm/eresolve" || got[0].FirstLine != 2 {
+			t.Errorf("%s: got %+v", name, got)
+		}
+	}
+
+	code, out, errOut := oopsdex("", "explain", filepath.Join(folder, "broken.gz"))
+	if code != exitFailure || !strings.Contains(errOut, "broken.gz: this compressed log (.gz) is damaged") || out != "" {
+		t.Errorf("broken file: exit code %d, output %q, error %q", code, out, errOut)
 	}
 }
 
