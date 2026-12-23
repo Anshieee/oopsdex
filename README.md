@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="" width="110" align="right">
+
 # Oopsdex
 
 **Find out what is wrong with your app, why, and how to fix it.**
