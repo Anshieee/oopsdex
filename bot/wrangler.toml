@@ -1,0 +1,9 @@
+# Settings for Cloudflare Workers, where Oopsie runs. .github/workflows/bot.yml
+# publishes it after a merge.
+name = "oopsie"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Not a secret: it only proves that a request comes from Discord.
+DISCORD_PUBLIC_KEY = "8ced64771c5881228a6b10b440e1e4717408a8e6bf9cfaf4a51a5972b8c16aef"

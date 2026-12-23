@@ -20,6 +20,7 @@ for a whole project.
 | `skills/` | Instructions that let Claude Code use Oopsdex, one job per skill |
 | `.claude-plugin/` | Lets people install the skills from this repo |
 | `labs/` | Test apps that prove the handbook, and the evidence |
+| `bot/` | Oopsie, the bot of our Discord server |
 | `main.go` | Starts the program and builds the handbook into it |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
@@ -103,6 +104,16 @@ pull request that has nothing to do with it.
 
 A framework is called **supported** once its lab passes. New entries don't need a case,
 but they stay marked as "not tested yet" until they have one.
+
+## How the Discord bot works
+
+[`bot/`](../bot) answers commands like `/explain` in our Discord server. Discord sends
+each command as a web request to Cloudflare Workers, a free service that runs small
+programs. So there is no server that has to stay on, and nothing that people paste is saved.
+
+It is written in JavaScript, because Go programs are too large for the free plan. Both
+use the same handbook: `go run ./bot` turns it into JSON. The tests check that every
+example gives the same result in JavaScript, so the answers can't drift apart.
 
 ## What comes next
 

@@ -17,6 +17,9 @@ type Pattern struct {
 	literals [][]byte
 }
 
+// String returns the regular expression as it is written in the handbook.
+func (p Pattern) String() string { return p.re.String() }
+
 // Patterns finds a line that matches at least one of its patterns.
 type Patterns []Pattern
 

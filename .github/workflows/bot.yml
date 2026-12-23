@@ -1,0 +1,41 @@
+name: Bot
+
+# Publishes Oopsie, our Discord bot, when it or the handbook changes. It runs on
+# Cloudflare Workers. See bot/README.md.
+on:
+  push:
+    branches: [main]
+    paths: ["bot/**", "handbook/**", "internal/handbook/**", .github/workflows/bot.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: bot
+
+jobs:
+  publish:
+    if: github.repository == 'ultradevx/oopsdex' # not in forks
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: go run ./bot > bot/handbook.json
+      - run: node --test bot/bot.test.js
+      - name: Publish
+        working-directory: bot
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::The secret CLOUDFLARE_API_TOKEN is not set, so nothing was published."
+            exit 0
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
+          npx --yes wrangler@4.177.0 deploy

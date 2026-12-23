@@ -8,3 +8,8 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Made by "go run ./bot"
+bot/handbook.json
+bot/.wrangler/
+node_modules/
