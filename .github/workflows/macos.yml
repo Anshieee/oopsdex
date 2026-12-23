@@ -1,0 +1,30 @@
+name: macOS
+
+# GitHub can take 15 minutes to find a free Mac, or give up. So the tests run on a
+# Mac after a merge, where they can't hold up a pull request, and apart from CI, so
+# that CI doesn't fail because of a missing Mac.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# After several merges, only the newest one waiting is tested.
+concurrency: macos-${{ github.ref }}
+
+jobs:
+  # In a pull request this job is skipped, which counts as passed for the rule that
+  # protects main. Keep the name: that rule looks for it.
+  test:
+    name: test (macos-latest)
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: go build -o oopsdex-bin .

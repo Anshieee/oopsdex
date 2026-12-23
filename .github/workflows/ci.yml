@@ -1,5 +1,6 @@
 name: CI
 
+# The tests on a Mac are in macos.yml.
 on:
   push:
     branches: [main]
@@ -38,24 +39,3 @@ jobs:
       - name: Check the Discord bot
         if: matrix.os == 'ubuntu-latest'
         run: go run ./bot > bot/handbook.json && node --test bot/bot.test.js
-
-  # GitHub can take 15 minutes to find a free Mac, or give up. So the tests run
-  # on a Mac after a merge, where they can't hold up a pull request. There, this
-  # job is skipped, which counts as passed for the rule that protects main. Keep
-  # the name: that rule looks for it.
-  test-macos:
-    name: test (macos-latest)
-    if: github.event_name != 'pull_request'
-    # Its own queue, so waiting for a Mac doesn't hold up the tests above. After
-    # several merges, only the newest one waiting is tested.
-    concurrency:
-      group: ci-macos-${{ github.ref }}
-      cancel-in-progress: false
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - run: go test ./...
-      - run: go build -o oopsdex-bin .
