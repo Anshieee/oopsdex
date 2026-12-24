@@ -157,7 +157,7 @@ summary { width: fit-content; margin-top: 14px; padding-block: 6px; font-weight:
 .lists { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px 56px; align-items: start; }
 .lists nav { position: sticky; top: 20px; display: grid; gap: 4px; }
 .lists nav a { display: flex; justify-content: space-between; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; border-radius: 12px; font-size: 18px; font-weight: 500; text-decoration: none; }
-.lists nav a:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.lists nav a:hover:not([aria-current]) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .lists nav b { font-weight: 800; color: var(--accent); }
 .lists nav [aria-current] { background: #ffcf33; color: #16171d; font-weight: 700; }
 .lists nav [aria-current] b { color: inherit; }

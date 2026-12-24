@@ -135,7 +135,8 @@ $ oopsdex explain storage/logs/laravel.log
 $ oopsdex check
 
 Found: Express, Node.js
-Read 12 files. Tests and installed packages are left out.
+Read 12 code files. Tests and installed packages are left out.
+Looked for passwords and keys in 9 other files too.
 
 ⚠️  Possible problem: A JavaScript variable is put directly into an SQL query
    core/appHandler.js:10
@@ -150,9 +151,21 @@ Read 12 files. Tests and installed packages are left out.
      …
 ```
 
-There are five checks for each of Laravel/PHP, Node.js/React,
-Django/Python, Go and Rust, for problems like SQL injection, unescaped HTML and
-system commands built from input.
+There are checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, for problems
+like SQL injection, unescaped HTML and system commands built from input.
+
+**Passwords and keys** are found in every language and in settings files: keys of AWS, Stripe,
+GitHub and AI services, private keys, and passwords in the code. Oopsdex never shows them,
+only the place:
+
+```
+⚠️  Possible problem: An AWS access key is in the code
+   src/upload.js:3
+     const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
+```
+
+A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
+tells you. It only reads the files as they are now, not the old commits.
 
 **What it can't do:** Oopsdex reads one line at a time. It doesn't know where a value
 comes from, so some results are fine, and it misses problems that it has no pattern
@@ -327,7 +340,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
-- [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust
+- [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
 - [x] `oopsdex watch`: the outside addresses in your code, and the ones that your app
   contacts while it runs
 - [x] `oopsdex dashboard`: errors, security problems and the requests to your app in one

@@ -2,6 +2,7 @@ package project
 
 import (
 	"bytes"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -23,11 +24,18 @@ type Code struct {
 	Unread []string // files that should have been read but couldn't be
 }
 
+// Line is one line of a project's code.
+type Line struct {
+	File    string // relative to the project, with "/"
+	Number  int
+	Text    []byte // only valid during the call
+	Comment bool   // the whole line is a comment
+}
+
 // ReadCode calls line for each line of a project's own code. Installed packages,
-// build results, tests, comments and ignored lines are left out. First, it asks
-// reads about each file. Names are relative to the project and use "/". The text
-// is only valid during the call.
-func ReadCode(root string, reads func(name string) bool, line func(name string, number int, text []byte)) (Code, error) {
+// build results, tests, files that aren't text, and ignored lines are left out. First, it
+// asks reads about each file. Names are relative to the project and use "/".
+func ReadCode(root string, reads func(name string) bool, line func(Line)) (Code, error) {
 	var code Code
 	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		name, _ := filepath.Rel(root, file)
@@ -57,14 +65,17 @@ func ReadCode(root string, reads func(name string) bool, line func(name string, 
 			return nil
 		}
 		defer f.Close()
+		if !isText(f) {
+			return nil
+		}
 
 		code.Files++
 		ignoreNext := false
 		err = logs.EachLine(f, func(number int, text []byte) {
 			ignore := ignoreNext
 			ignoreNext = bytes.Contains(text, ignoreMark)
-			if !ignore && !ignoreNext && !isComment(text) {
-				line(name, number, text)
+			if !ignore && !ignoreNext {
+				line(Line{name, number, text, isComment(text)})
 			}
 		})
 		if err != nil {
@@ -73,6 +84,19 @@ func ReadCode(root string, reads func(name string) bool, line func(name string, 
 		return nil
 	})
 	return code, err
+}
+
+// isText looks for a zero byte at the start, like Git does. Text has none, except in UTF-16,
+// which begins with a mark. A file that can't be read fails later, with a message.
+func isText(f io.ReadSeeker) bool {
+	start := make([]byte, 8000)
+	n, _ := io.ReadFull(f, start)
+	start = start[:n]
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return true
+	}
+	return bytes.HasPrefix(start, []byte("\xff\xfe")) || bytes.HasPrefix(start, []byte("\xfe\xff")) ||
+		bytes.IndexByte(start, 0) < 0
 }
 
 var commentStarts = [][]byte{

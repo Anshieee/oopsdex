@@ -25,7 +25,7 @@ func TestCheck(t *testing.T) {
 		t.Errorf("exit code %d, want %d", code, exitProblem)
 	}
 	for _, want := range []string{
-		"Found: Go\n", "Read 1 file.", "Possible problem: Go doesn't check who it is talking to",
+		"Found: Go\n", "Read 1 code file.", "Possible problem: Go doesn't check who it is talking to",
 		"main.go:5\n", "and 2 more places", "Risk:", "Fix:", "1 possible problem in 7 places", "oopsdex:ignore",
 	} {
 		if !strings.Contains(out, want) {

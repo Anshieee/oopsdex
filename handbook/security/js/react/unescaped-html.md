@@ -1,5 +1,5 @@
 ---
-title: A React component prints HTML without escaping it
+title: A React component prints HTML without escaping it (XSS)
 files:
   - '*.jsx'
   - '*.tsx'

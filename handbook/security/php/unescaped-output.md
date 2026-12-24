@@ -1,5 +1,5 @@
 ---
-title: A PHP page prints a visitor's input without escaping it
+title: A PHP page prints a visitor's input without escaping it (XSS)
 files: '*.php'
 match:
   - '(\becho|\bprint|<\?=)\s*\(?\s*\$_(GET|POST|REQUEST|COOKIE)\[[^\]]*\]\s*([;.,)]|\?\?|\?>)'

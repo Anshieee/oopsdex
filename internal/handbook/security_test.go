@@ -72,7 +72,7 @@ func TestHandbookSecurity(t *testing.T) {
 			}
 			// Unsafe code for one check must not be safe advice in another.
 			for j := range checks {
-				if j == i || !sameLanguage(c, &checks[j]) {
+				if j == i || !sameLanguage(c, &checks[j]) && !c.IsSecret() {
 					continue
 				}
 				for _, line := range checks[j].Safe {
@@ -82,6 +82,41 @@ func TestHandbookSecurity(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestHide checks that a secret never appears in what Oopsdex shows.
+func TestHide(t *testing.T) {
+	checks := loadChecks(t)
+	hide := func(line string) string {
+		for i := range checks {
+			if checks[i].IsSecret() {
+				line = checks[i].Hide(line)
+			}
+		}
+		return line
+	}
+	for line, want := range map[string]string{
+		`key = "AKIA0123456789ABCDEF"`:                                  `key = "AKIA[hidden]"`,
+		`a("sk_live_0123456789abcd-and.more"), b("sk_live_0123456789")`: `a("sk_l[hidden]"), b("sk_live_0123456789")`,
+		`$password = 'geheim99';`:                                       `$password = '[hidden]';`,
+		`jwt.sign({ id }, "mysecret");`:                                 `jwt.sign({ id }, "[hidden]");`,
+		`postgresql://shop:Winter2024@10.0.0.5:5432/shop`:               `postgresql://shop:[hidden]@10.0.0.5:5432/shop`,
+		`ENV DB_PASSWORD=Winter2024`:                                    `ENV DB_PASSWORD=[hidden]`,
+		`"-----BEGIN PRIVATE KEY-----\nMIIEvQIBADAN",`:                  `"-----BEGIN PRIVATE KEY-----[hidden]`,
+		`nothing to hide`:                                               `nothing to hide`,
+	} {
+		if got := hide(line); got != want {
+			t.Errorf("got  %s\nwant %s", got, want)
+		}
+	}
+	// Every check has to hide what it finds, except for the first line of a key file.
+	for i := range checks {
+		for _, line := range checks[i].Unsafe {
+			if checks[i].IsSecret() && checks[i].Hide(line) == line && !strings.HasSuffix(line, "PRIVATE KEY-----") {
+				t.Errorf("%s shows the secret in: %s", checks[i].ID, line)
+			}
+		}
 	}
 }
 

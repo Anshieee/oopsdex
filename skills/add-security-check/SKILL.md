@@ -36,6 +36,8 @@ language. Then copy `handbook/security/_template.md` to
 - `unsafe`: the different ways people really write the mistake, one for each `match`.
 - `safe`: the fixed version, and good code that looks similar.
 - Never use code from a private project as an example. Write your own.
+- For a password or key, use `handbook/security/secrets/` and read "Passwords and keys" in
+  `CONTRIBUTING.md`. Make up the example, never use a real key.
 
 ## 4. Test it
 

@@ -54,7 +54,7 @@ type entry struct {
 	search    searchItem
 }
 
-// searchItem is what the search in bot/search.js needs to know about an error.
+// searchItem is what the search in bot/search.js needs to know about an entry.
 type searchItem struct {
 	ID     string   `json:"id"`
 	Title  string   `json:"title"`
@@ -132,6 +132,10 @@ func load(files fs.FS, url string) (*site, error) {
 	for _, c := range checks {
 		p := entry{Path: c.ID, Title: c.Title, Example: c.Unsafe[0], WhyTitle: "Risk", Why: markdown(c.Risk),
 			Fix: markdown(c.Fix), Unsafe: c.Unsafe, Safe: c.Safe, Links: c.Links, Summary: summary(c.Risk)}
+		for _, pattern := range c.Patterns {
+			p.matchText = append(p.matchText, pattern.String())
+		}
+		p.search = searchItem{p.Path, p.Title, "Security / " + strings.Join(p.Labels(), " / "), p.matchText, c.Unsafe, c.Risk, c.Fix}
 		if err := s.addEvidence(&p, c.ID); err != nil {
 			return nil, err
 		}
@@ -333,15 +337,17 @@ func sitemap(addresses []string) []byte {
 	return out.Bytes()
 }
 
-// searchData is every error, for the search.
+// searchData is every error and security check, for the search.
 func (s *site) searchData() ([]byte, error) {
 	var out struct {
 		Errors []searchItem `json:"errors"`
-		Checks []struct{}   `json:"checks"` // prepare() in search.js expects it
+		Checks []searchItem `json:"checks"`
 	}
-	out.Checks = []struct{}{}
 	for _, e := range s.Errors {
 		out.Errors = append(out.Errors, e.search)
+	}
+	for _, c := range s.Checks {
+		out.Checks = append(out.Checks, c.search)
 	}
 	return json.Marshal(out)
 }

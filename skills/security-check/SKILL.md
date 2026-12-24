@@ -1,6 +1,6 @@
 ---
 name: security-check
-description: Finds possible security problems in a project's code with Oopsdex, decides which ones are real, and fixes those. Use when the user asks for a security check, or whether their code has vulnerabilities such as SQL injection, XSS or command injection. Works for PHP and Laravel, Node.js and React, Python and Django, Go, and Rust.
+description: Finds possible security problems in a project's code with Oopsdex, decides which ones are real, and fixes those. Use when the user asks for a security check, or whether their code has vulnerabilities such as SQL injection, XSS or command injection, or passwords and keys in the code. Works for PHP and Laravel, Node.js and React, Python and Django, Go, and Rust.
 ---
 
 # Check a project for security problems
@@ -31,6 +31,10 @@ code around it and follow the value back to where it comes from:
 
 Never call a result real or fine only because of how the line looks.
 
+Results from `security/secrets/` are passwords and keys. The line shows `[hidden]` on
+purpose. Decide from the file and the names around it whether it is a real one or made up
+for a demo, and never print the value.
+
 When one is real, look for the same mistake in the rest of the project. The check
 misses code that is spread over several lines.
 
@@ -52,5 +56,6 @@ If the user only asked for a check, stop here and ask which ones to fix.
 - Never use `oopsdex:ignore` for a real problem. For a fine one, offer to add it
   with the reason: `oopsdex:ignore column comes from a fixed list`.
 
-If you find a password or key in the code, don't repeat it in your answer. Tell the
-user to replace it, because removing it from the code isn't enough.
+For a password or key, move it into a setting and don't repeat it in your answer. Tell the
+user to replace it, because removing it from the code isn't enough: old commits still have
+it. Only the user can do that. Never rewrite the history of the repository without asking.

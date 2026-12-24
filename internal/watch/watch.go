@@ -52,7 +52,11 @@ func Project(root string, services []handbook.Service) (Report, error) {
 	var report Report
 	index := map[string]int{} // the position in report.Addresses
 	var reader lineReader
-	code, err := project.ReadCode(root, reads, func(name string, number int, text []byte) {
+	code, err := project.ReadCode(root, reads, func(line project.Line) {
+		if line.Comment {
+			return
+		}
+		name, number, text := line.File, line.Number, line.Text
 		if reader.file != name {
 			reader = lineReader{file: name}
 		}

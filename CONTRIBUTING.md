@@ -107,6 +107,18 @@ quoting rules as errors.
 `go run . check <folder>`. A check that reports a lot of good code does more harm
 than good, because people stop reading the results.
 
+### Passwords and keys
+
+Checks for passwords and keys go into `handbook/security/secrets/`. They work like the others,
+with a few differences:
+
+- `files: '*'` is allowed here, and means every text file.
+- They also read comments. Files that Git ignores are left out.
+- What they find is hidden. Without a group `( )`, that is everything that `match` finds. With
+  one, it is only what the group finds: `password: "([^"]+)"`
+- **Never use a real key as an example**, also not an old one. Make one up, like
+  `AKIA0123456789ABCDEF`.
+
 ## Adding a service
 
 `oopsdex watch` shows who an app talks to. For that, it must know who runs an address.

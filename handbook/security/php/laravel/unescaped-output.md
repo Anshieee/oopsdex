@@ -1,5 +1,5 @@
 ---
-title: A Blade page prints a variable without escaping it
+title: A Blade page prints a variable without escaping it (XSS)
 files: '*.blade.php'
 match: '\{!!\s*(\$|request\(|old\()'
 except: '->(links|render|toHtml)\('

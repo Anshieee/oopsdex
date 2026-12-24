@@ -1,5 +1,5 @@
 ---
-title: A Python page prints a variable without escaping it
+title: A Python page prints a variable without escaping it (XSS)
 files:
   - '*.py'
   - '*.html'

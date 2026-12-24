@@ -1,5 +1,5 @@
 ---
-title: Go prints a variable as HTML without escaping it
+title: Go prints a variable as HTML without escaping it (XSS)
 files: '*.go'
 match: 'template\.(HTML|JS|HTMLAttr|URL|CSS)\(\s*([a-zA-Z_]|"[^"]*"\s*\+)'
 unsafe:

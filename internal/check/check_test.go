@@ -127,3 +127,55 @@ func TestProjectMissingFolder(t *testing.T) {
 		t.Error("a missing folder must be an error")
 	}
 }
+
+func TestSecrets(t *testing.T) {
+	const key = "AKIA0123456789ABCDEF"
+	report, files := find(t, writeProject(t, map[string]string{
+		".git/HEAD":           "",
+		".gitignore":          "/.env\n*.key\n",
+		".env":                "DB_PASSWORD=Winter2024",
+		"api/.env":            "DB_PASSWORD=Winter2024", // Git doesn't ignore this one
+		"server.key":          "-----BEGIN PRIVATE KEY-----",
+		"deploy/server.pem":   "-----BEGIN PRIVATE KEY-----",
+		"config.yml":          "access: " + key,
+		"src/a.js":            "// const old = '" + key + "';", // comments leak too
+		"src/b.js":            "const s3 = { accessKeyId: '" + key + "', secretAccessKey: 'wJalrXUtnFEMI/K7MDENG' };",
+		"src/c.js":            "const id = '" + key + "'; // oopsdex:ignore made up for the tests",
+		"photo.jpg":           "\x00\x01 " + key,
+		"node_modules/x/a.js": key,
+	}))
+	if want := []string{"api/.env", "config.yml", "deploy/server.pem", "src/a.js", "src/b.js"}; !slices.Equal(files, want) {
+		t.Errorf("found secrets in %v, want %v", files, want)
+	}
+	for _, f := range report.Findings {
+		for _, p := range f.Places {
+			for _, secret := range []string{"Winter2024", key, "wJalr"} {
+				if strings.Contains(p.Text, secret) {
+					t.Errorf("%s:%d shows a secret: %s", p.File, p.Line, p.Text)
+				}
+			}
+		}
+	}
+}
+
+// TestSecretInOtherFinding checks a line that another check reports.
+func TestSecretInOtherFinding(t *testing.T) {
+	report, _ := find(t, writeProject(t, map[string]string{
+		"a.php": "<?php exec(\"mysql -u root --password='Winter2024' $db\"); $password = 'Winter2024';",
+	}))
+	if len(report.Findings) != 2 {
+		t.Fatalf("got %d findings, want 2", len(report.Findings))
+	}
+	for _, f := range report.Findings {
+		if text := f.Places[0].Text; strings.Contains(text, "Winter2024") {
+			t.Errorf("%s shows the password: %s", f.Check.ID, text)
+		}
+	}
+}
+
+// TestSettingsWithoutGit: a folder that isn't in Git shares nothing, so .env is fine there.
+func TestSettingsWithoutGit(t *testing.T) {
+	if _, files := find(t, writeProject(t, map[string]string{".env": "DB_PASSWORD=Winter2024"})); len(files) > 0 {
+		t.Errorf("found secrets in %v", files)
+	}
+}

@@ -12,7 +12,14 @@ export function prepare(handbook) {
     match: entry.match.map(regexp),
     except: (entry.except ?? []).map(regexp),
   });
-  return { errors: handbook.errors.map(ready), checks: handbook.checks.map(ready), similar: similarTo(handbook.errors) };
+  const inErrors = similarTo(handbook.errors), inChecks = similarTo(handbook.checks);
+  return {
+    errors: handbook.errors.map(ready),
+    checks: handbook.checks.map(ready),
+    similar: (text) => best(inErrors(text)),
+    // For a few words like "api key", which can be about an error or about security.
+    similarInAll: (text) => best([...inErrors(text), ...inChecks(text)]),
+  };
 }
 
 // Some patterns become slow on extremely long lines. The start is enough here.
@@ -112,24 +119,29 @@ function similarTo(errors) {
   const known = [...count.keys()];
   const rare = (word) => Math.log(1 + entries.length / (count.get(word) ?? 0.6));
 
-  // similar returns up to three entries, the best one first.
+  // similar returns the entries that fit, each with its score.
   return function similar(text) {
     const all = lines(text).filter((line) => line.trim() !== "");
     const pieces = [...new Set(all.filter(looksLikeError).map((line) => line.trim()))].slice(0, 3);
     if (all.length <= 5) pieces.push(all.map((line) => line.trim()).join(" ")); // people also search with a few words
-    const best = new Map();
+    const found = new Map();
     for (const piece of pieces) {
       const words = [...wordsOf(piece)].slice(0, MAX_WORDS).map((word) =>
         count.has(word) ? [word, 1] : [known.find((other) => sameWithTypo(word, other)) ?? word, 0.8]);
       const total = words.reduce((sum, [word]) => sum + rare(word), 0);
       for (const { entry, words: has } of entries) {
         const score = words.reduce((sum, [word, sure]) => sum + (has.get(word) ?? 0) * sure * rare(word), 0) / total;
-        if (score >= ENOUGH && score > (best.get(entry) ?? 0)) best.set(entry, score);
+        if (score >= ENOUGH && score > (found.get(entry) ?? 0)) found.set(entry, score);
       }
     }
-    const sorted = [...best].sort((a, b) => b[1] - a[1]);
-    return sorted.filter(([, score]) => score > sorted[0][1] * 0.6).slice(0, MAX_SIMILAR).map(([entry]) => entry);
+    return [...found];
   };
+}
+
+// best returns up to three entries, the best one first.
+function best(scores) {
+  const sorted = scores.sort((a, b) => b[1] - a[1]);
+  return sorted.filter(([, score]) => score > sorted[0][1] * 0.6).slice(0, MAX_SIMILAR).map(([entry]) => entry);
 }
 
 const COMMENT_STARTS = ["//", "/*", "* ", "# ", "<!--", "{{--", "{/*"];

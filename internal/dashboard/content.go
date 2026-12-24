@@ -226,8 +226,11 @@ func securityTab(r check.Report, checks []handbook.Check) Tab {
 	}
 
 	read := fmt.Sprintf("Read %s. Tests and installed packages are left out.", plural(r.Files, "file"))
+	if r.Others > 0 {
+		read += fmt.Sprintf(" Looked for passwords and keys in %s too.", plural(r.Others, "other file"))
+	}
 	switch {
-	case r.Files == 0:
+	case r.Files == 0 && len(r.Findings) == 0:
 		// Not "no problems found": a wrong folder must not look like good news.
 		tab.notes = []block{
 			{heading, "Found no code to check"},

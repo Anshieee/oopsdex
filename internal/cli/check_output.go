@@ -18,7 +18,11 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	if len(frameworks) > 0 {
 		fmt.Fprintln(w, "Found:", strings.Join(frameworks, ", "))
 	}
-	fmt.Fprintf(w, "Read %s. Tests and installed packages are left out.\n\n", plural(r.Files, "file"))
+	fmt.Fprintf(w, "Read %s. Tests and installed packages are left out.\n", plural(r.Files, "code file"))
+	if r.Others > 0 {
+		fmt.Fprintf(w, "Looked for passwords and keys in %s too.\n", plural(r.Others, "other file"))
+	}
+	fmt.Fprintln(w)
 
 	places := 0
 	for _, f := range r.Findings {

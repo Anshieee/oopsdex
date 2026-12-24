@@ -33,7 +33,7 @@ Usage:
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   <command> 2>&1 | oopsdex explain explain what a command prints
-  oopsdex check [folder]           find possible security problems in your code
+  oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
@@ -337,7 +337,7 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	if err != nil {
 		return 0, err
 	}
-	if report.Files == 0 {
+	if report.Files == 0 && len(report.Findings) == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
 		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s", folder, check.Languages(checks))
 	}

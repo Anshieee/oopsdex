@@ -52,14 +52,21 @@ choose(own);
 choose(location.hash.slice(1));
 addEventListener("hashchange", () => choose(location.hash.slice(1)));
 
-// loadSearch gets all errors, the first time that somebody searches.
+// loadSearch gets all errors and security checks, the first time that somebody searches.
 let loading;
 function loadSearch() {
   loading ??= (async () => {
     const response = await fetch(new URL("search.json", import.meta.url));
     if (!response.ok) throw new Error(`status ${response.status}`);
-    const { errors, similar } = prepare(await response.json());
-    return { similar, explain: (text) => explain(text, errors) };
+    const { errors, similar, similarInAll } = prepare(await response.json());
+    return {
+      explain: (text) => explain(text, errors),
+      // A few words can also be about security. An error message is only about an error.
+      similar: (text) => {
+        const few = text.trim().split(/\s+/).length <= 4 && explain(text, []).unknown.length === 0;
+        return few ? similarInAll(text) : similar(text);
+      },
+    };
   })();
   loading.catch(() => { loading = undefined; }); // so that the next search tries again
   return loading;
@@ -199,7 +206,7 @@ if (find) {
     let count = 0;
     for (const entry of search.similar(value)) {
       const item = lists.querySelector(`a[href$="/${entry.id}/"]`)?.parentElement;
-      if (!item) continue; // this is the list of security checks
+      if (!item) continue; // it is in the other list
       item.hidden = false;
       item.closest("section").hidden = false;
       count++;

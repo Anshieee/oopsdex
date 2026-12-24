@@ -3,6 +3,7 @@ package check
 
 import (
 	"bytes"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -21,6 +22,9 @@ func Languages(checks []handbook.Check) string {
 		}
 	}
 	for i := range checks {
+		if checks[i].IsSecret() {
+			continue // they are for every language
+		}
 		add(handbook.FolderName(strings.Split(checks[i].ID, "/")[1])) // after "security/"
 		if checks[i].Reads("app.ts") {
 			add("TypeScript") // it has no folder, because the checks for JavaScript read it too
@@ -43,44 +47,80 @@ type Finding struct {
 type Place struct {
 	File string // relative to the project, with "/"
 	Line int
-	Text string // shortened
+	Text string // shortened, and without passwords and keys
 }
 
 // Report is the result of checking a project.
 type Report struct {
-	project.Code
-	Findings []Finding // in the order of the handbook
+	project.Code           // Files has only the code, not the Others
+	Others       int       // files that were only read to look for passwords and keys
+	Findings     []Finding // in the order of the handbook
 }
 
 // Project checks all code in a folder.
 func Project(root string, checks []handbook.Check) (Report, error) {
 	places := make([][]Place, len(checks))
 	var use []int // the checks that are about the current file
+	var isCode bool
 	reads := func(name string) bool {
-		use = use[:0]
+		use, isCode = use[:0], false
 		for i := range checks {
 			if checks[i].Reads(name) {
 				use = append(use, i)
+				isCode = isCode || !checks[i].IsSecret()
 			}
 		}
 		return len(use) > 0
 	}
-	code, err := project.ReadCode(root, reads, func(name string, number int, line []byte) {
-		for _, i := range use {
-			if checks[i].Finds(line) {
-				places[i] = append(places[i], Place{File: name, Line: number, Text: logs.Excerpt(bytes.TrimSpace(line))})
+	var report Report
+	last := ""
+	ignored := project.NewIgnored(root)
+	code, err := project.ReadCode(root, reads, func(line project.Line) {
+		if line.File != last {
+			last = line.File
+			if isCode {
+				report.Files++
+			} else {
+				report.Others++
 			}
+		}
+		for _, i := range use {
+			secret := checks[i].IsSecret()
+			if line.Comment && !secret || !checks[i].Finds(line.Text) || secret && ignored.Has(line.File) {
+				continue
+			}
+			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
+			places[i] = append(places[i], Place{File: line.File, Line: line.Number, Text: text})
 		}
 	})
 	if err != nil {
 		return Report{}, err
 	}
 
-	report := Report{Code: code}
+	report.Unread = code.Unread
 	for i := range checks {
 		if len(places[i]) > 0 {
 			report.Findings = append(report.Findings, Finding{Check: &checks[i], Places: places[i]})
 		}
 	}
 	return report, nil
+}
+
+// named is a text in quotes that belongs to a name like "secretAccessKey". It leaves out a
+// text with [ ], because the handbook has already hidden what is in there.
+var named = regexp.MustCompile(`(?i)((?:secret|passw|token|key)\w*["']?\]?\s*(?:=>|:=|[:=])\s*["'])[^"'\[\]]{4,}(["'])`)
+
+// hideSecrets makes a line safe to show, whichever check has found it.
+func hideSecrets(line string, checks []handbook.Check) string {
+	safe := line
+	for i := range checks {
+		if checks[i].IsSecret() && checks[i].Finds([]byte(line)) {
+			safe = checks[i].Hide(safe)
+		}
+	}
+	if safe == line {
+		return line
+	}
+	// A second secret is often on the same line, like the ID and the key of AWS.
+	return named.ReplaceAllString(safe, "${1}"+handbook.Hidden+"${2}")
 }

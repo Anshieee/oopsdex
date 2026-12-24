@@ -75,6 +75,14 @@ through the program. So every check proves two things in the tests: it finds its
 `unsafe` code and leaves its `safe` code alone. New checks are also tried on real
 projects, because false alarms make people stop reading.
 
+The checks in `handbook/security/secrets/` look for passwords and keys, and differ a little:
+
+- They read every text file, also comments.
+- `gitignore.go` in `internal/project` knows which files Git ignores. Those stay on this
+  computer, so a password in them is fine. Its test asks Git about the same files.
+- A secret never leaves `internal/check`. `hideSecrets` cleans each line before it goes into
+  the report, so the terminal, the dashboard and `--json` can't show one by mistake.
+
 ## How `oopsdex watch` works
 
 It reads the same files as `check`, plus settings like `.env`:
@@ -165,6 +173,8 @@ none, it looks for entries that use the same words, like a search engine:
 
 This is only a guess. So we always say "looks similar", and `--json` leaves it out. In a log,
 only lines that look like an error are searched, because healthy lines use the same words.
+
+On the website, a search with a few words also looks through the security checks.
 
 `similar.go` does this in the program, and `bot/search.js` does the same for the bot and the
 website. The searches in [`searches.json`](../internal/explain/testdata/searches.json) test
