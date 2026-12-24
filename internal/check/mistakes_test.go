@@ -68,7 +68,7 @@ var mistakes = []mistake{
 
 	// Settings and packages
 	{"debug mode on a public website", ".env.production", `APP_DEBUG=true`, ""},
-	{"certificate not checked (Python)", "a.py", `requests.get(url, verify=False)`, ""},
+	{"certificate not checked (Python)", "a.py", `requests.get(url, verify=False)`, "security/python/tls-check-off"},
 }
 
 // TestMistakes checks that everything we find today is still found tomorrow. See the list of
