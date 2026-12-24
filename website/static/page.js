@@ -65,6 +65,89 @@ function loadSearch() {
   return loading;
 }
 
+// results makes the list of what a search found.
+const HOME = new URL(".", import.meta.url);
+const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(`${entry.id}/`, HOME).href },
+  node("strong", {}, entry.title), " ", node("small", {}, entry.labels), node("code", {}, entry.found[0]))));
+
+// lookUp searches a text. It returns what to say, the entries, and the only entry if it is a
+// sure one. While somebody types, it doesn't complain about half a message.
+async function lookUp(text, typing) {
+  let search;
+  try {
+    search = await loadSearch();
+  } catch {
+    return { words: typing ? [] : ["The errors couldn't be loaded. Check your connection and try again."], entries: [] };
+  }
+  const known = search.explain(text).findings.map(({ entry }) => entry);
+  if (known.length === 1) return { words: ["Found it:"], entries: known, sure: known[0] };
+  if (known.length) return { words: [`Found ${known.length} errors. Start with the first one:`], entries: known };
+  const similar = search.similar(text);
+  if (similar.length) return { words: [similar.length === 1 ? "This looks similar:" : "These look similar:"], entries: similar };
+  if (typing) return { words: [], entries: [] };
+  return {
+    words: ["Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please ",
+      node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."],
+    entries: [],
+  };
+}
+
+// The search at the top of the other pages works like the box on the start page.
+const quick = document.querySelector(".quick");
+if (quick) {
+  const text = quick.querySelector("textarea");
+  const hits = quick.querySelector(".hits");
+  const [headline, list] = hits.children;
+  let wait;
+  const search = async (typing) => {
+    const value = text.value;
+    const { words, entries, sure } = value.trim() ? await lookUp(value, typing) : { words: [], entries: [] };
+    if (text.value !== value) return; // somebody went on typing
+    headline.replaceChildren(...words);
+    list.replaceChildren(...results(entries));
+    hits.hidden = words.length === 0;
+    return sure;
+  };
+  text.addEventListener("focus", () => {
+    loadSearch().catch(() => {});
+    hits.hidden = headline.childNodes.length === 0;
+  });
+  text.addEventListener("input", () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => search(true), 150);
+  });
+  quick.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearTimeout(wait);
+    const sure = await search(false);
+    if (sure) location.href = new URL(`${sure.id}/`, HOME).href;
+    else list.querySelector("a")?.focus();
+  });
+  quick.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target === text && !event.isComposing) {
+      event.preventDefault();
+      quick.requestSubmit();
+    } else if (event.key === "Escape") {
+      text.focus();
+      hits.hidden = true;
+    }
+  });
+  addEventListener("pointerdown", (event) => {
+    if (!quick.contains(event.target)) hits.hidden = true;
+  });
+  quick.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !quick.contains(event.relatedTarget)) hits.hidden = true;
+  });
+  quick.hidden = false;
+}
+
+// The key / jumps into the search of every page.
+addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.("input, textarea")) return;
+  event.preventDefault();
+  document.querySelector("#quick, #find, #text")?.focus();
+});
+
 // The lists: the address says which language is shown (#php) or what is searched (?find=port),
 // so links and the back button work.
 const find = document.getElementById("find");
@@ -81,7 +164,8 @@ if (find) {
     for (const section of sections) {
       let hits = 0;
       for (const item of section.querySelectorAll("li")) {
-        const text = `${section.id} ${section.firstElementChild.textContent} ${item.textContent}`.toLowerCase();
+        const folders = item.firstElementChild.getAttribute("href").split("/").slice(2).join(" "); // like "php laravel …"
+        const text = `${section.firstElementChild.textContent} ${folders} ${item.textContent}`.toLowerCase();
         item.hidden = !words.every((word) => text.includes(word));
         if (!item.hidden) hits++;
       }
@@ -93,6 +177,10 @@ if (find) {
       if (!words.length && link.hash === chosen) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     }
+    // On a phone, the languages are one row. The chosen one must be in sight.
+    const row = languages[0].parentElement;
+    const current = row.querySelector("[aria-current]");
+    if (current && row.scrollWidth > row.clientWidth) row.scrollLeft = current.offsetLeft - row.clientWidth / 3;
     if (!words.length) found.replaceChildren();
     else if (count) found.replaceChildren(`${count} found in all languages`);
     else {
@@ -161,32 +249,14 @@ if (form) {
 
   const show = (words, entries = []) => {
     headline.replaceChildren(...words);
-    list.replaceChildren(...entries.map((entry) => node("li", {}, node("a", { href: `${entry.id}/` },
-      node("strong", {}, entry.title), " ", node("small", {}, entry.labels), node("code", {}, entry.found[0])))));
+    list.replaceChildren(...results(entries));
     result.hidden = words.length === 0;
   };
 
-  // search shows what it finds, and says whether the only result is a sure one. While
-  // somebody types, it doesn't complain about half a message.
   const search = async (typing) => {
-    let search;
-    try {
-      search = await loadSearch();
-    } catch {
-      if (!typing) show(["The errors couldn't be loaded. Check your connection and try again."]);
-      return;
-    }
-    const known = search.explain(text.value).findings.map(({ entry }) => entry);
-    const similar = known.length ? [] : search.similar(text.value);
-    if (known.length === 1) show(["Found it:"], known);
-    else if (known.length) show([`Found ${known.length} errors. Start with the first one:`], known);
-    else if (similar.length) show([similar.length === 1 ? "This looks similar:" : "These look similar:"], similar);
-    else if (typing) show([]);
-    else {
-      show(["Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please ",
-        node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."]);
-    }
-    return known.length === 1 ? known[0] : undefined;
+    const { words, entries, sure } = await lookUp(text.value, typing);
+    show(words, entries);
+    return sure;
   };
 
   // openFile looks for errors in a log file. Like the text in the box, it stays in the browser.

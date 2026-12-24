@@ -48,6 +48,8 @@ type entry struct {
 	TestedOn  string // like "Laravel 13.49.0, PHP 8.3.6"
 	Evidence  bool
 	Summary   string // for search engines
+	Near      []entry
+	Author    *person // who added it, if we asked GitHub
 	matchText []string
 	search    searchItem
 }
@@ -63,6 +65,24 @@ type searchItem struct {
 	Fix    string   `json:"fix"`
 }
 
+// folder is one of the folders of an entry, like Laravel, with the list of its entries.
+type folder struct{ Name, Link string }
+
+// Folders are the folders of an entry. A language has its own part in the list, and the list
+// searches for the others.
+func (e entry) Folders() []folder {
+	parts := strings.Split(e.Path, "/")
+	out := []folder{{map[bool]string{true: "Security", false: "Errors"}[e.IsCheck()], parts[0] + "/"}}
+	for i, name := range parts[1 : len(parts)-1] {
+		link := parts[0] + "/#" + name
+		if i > 0 {
+			link = parts[0] + "/?find=" + name
+		}
+		out = append(out, folder{handbook.FolderName(name), link})
+	}
+	return out
+}
+
 // Labels are the names of an entry's folders, like PHP and Laravel.
 func (e entry) Labels() []string {
 	var out []string
@@ -72,6 +92,9 @@ func (e entry) Labels() []string {
 	}
 	return out
 }
+
+// language is the folder of an entry in errors/ or security/, like "php".
+func language(e entry) string { return strings.Split(e.Path, "/")[1] }
 
 // IsCheck says whether it is a security check.
 func (e entry) IsCheck() bool { return strings.HasPrefix(e.Path, "security/") }
@@ -114,6 +137,8 @@ func load(files fs.FS, url string) (*site, error) {
 		}
 		s.Checks = append(s.Checks, p)
 	}
+	addNear(s.Errors)
+	addNear(s.Checks)
 	return s, nil
 }
 
@@ -162,7 +187,7 @@ func summary(text string) string {
 func groups(entries []entry) []group {
 	var out []group
 	for _, e := range entries {
-		id := strings.Split(e.Path, "/")[1]
+		id := language(e)
 		i := 0
 		for i < len(out) && out[i].ID != id {
 			i++
@@ -197,6 +222,15 @@ type page struct {
 // In says whether the page belongs to a part of the website, like "errors/".
 func (p page) In(part string) bool { return strings.HasPrefix(p.Path, part) }
 
+// Search says whether the page needs the small search at the top. The start page and the
+// lists have a larger one.
+func (p page) Search() bool {
+	start := p.Path == "" && p.Title != notFound
+	return !start && p.Hint == ""
+}
+
+const notFound = "This page doesn't exist"
+
 // build returns every file of the website.
 func (s *site) build() (map[string][]byte, error) {
 	files := map[string][]byte{}
@@ -227,7 +261,7 @@ func (s *site) build() (map[string][]byte, error) {
 		add("install/index.html", "install.html", page{Path: "install/", Title: "Install Oopsdex", Systems: systems,
 			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),
 		// GitHub shows it for every wrong address, so it needs full links.
-		add("404.html", "missing.html", page{Root: s.URL, Title: "This page doesn't exist"}),
+		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)
 	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
 		title := e.Title

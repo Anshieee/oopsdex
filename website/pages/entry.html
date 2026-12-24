@@ -1,6 +1,6 @@
 {{define "main"}}{{with .Entry}}
 <section class="top"><div class="wide">
-<p class="labels"><a href="{{$.Root}}{{if .IsCheck}}security/">Security{{else}}errors/">Errors{{end}}</a>{{range .Labels}} / {{.}}{{end}}</p>
+<p class="labels">{{range $i, $folder := .Folders}}{{if $i}} / {{end}}<a href="{{$.Root}}{{.Link}}">{{.Name}}</a>{{end}}</p>
 <h1>{{.Title}}</h1>
 <pre class="example"><code>{{if .Message}}{{before .}}<mark>{{.Message}}</mark>{{after .}}{{else}}{{.Example}}{{end}}</code></pre>
 </div></section>
@@ -18,10 +18,17 @@
 <aside>
 {{if .Evidence}}<p class="proof"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.4l3 3 6-6.4"/></svg><span>Tested on a real app{{with .TestedOn}} with {{.}}{{end}}. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/evidence/{{if .IsCheck}}{{.Path}}{{else}}{{slice .Path 7}}{{end}}.md">See the evidence</a></span></p>
 {{else}}<p>We haven't tested this one on a real app yet.</p>
+{{end}}{{with .Author}}<p class="by"><img src="{{$.Root}}{{.Picture}}" alt="" width="40" height="40"><span>Added by <a href="https://github.com/{{.Name}}">{{.Name}}</a></span></p>
 {{end}}{{if .IsCheck}}<p><code>oopsdex check</code> finds this in a whole project. <a href="{{$.Root}}install/">Install Oopsdex</a></p>
 {{end}}{{if .Links}}<h2>Read more</h2>
 <ul class="links">{{range .Links}}<li><a href="{{.}}">{{short .}}</a></li>{{end}}</ul>
 {{end}}<p>Something wrong or missing? <a href="https://github.com/ultradevx/oopsdex/edit/main/handbook/{{.Path}}.md">Improve this page</a></p>
 </aside>
 </div>
-{{end}}{{end}}
+{{with .Near}}<section class="wide near">
+<h2>{{if $.Entry.IsCheck}}Similar checks{{else}}Not your error?{{end}}</h2>
+<ul>
+{{range .}}<li><a href="{{$.Root}}{{.Path}}/">{{.Title}}{{with .Message}}<code>{{.}}</code>{{end}}</a></li>
+{{end}}</ul>
+</section>
+{{end}}{{end}}{{end}}

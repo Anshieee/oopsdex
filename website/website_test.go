@@ -40,7 +40,7 @@ func TestLinks(t *testing.T) {
 		}
 		for _, m := range link.FindAllStringSubmatch(string(data), -1) {
 			target, anchor, _ := strings.Cut(m[1], "#")
-			target, _, _ = strings.Cut(target, "?v=")
+			target, _, _ = strings.Cut(target, "?") // like "?v=1a2b3c4d" or "?find=laravel"
 			file, ours := strings.CutPrefix(target, testURL)
 			switch {
 			case ours:
@@ -278,6 +278,40 @@ func TestScript(t *testing.T) {
 	for _, m := range names {
 		if !strings.Contains(pages.String(), ` id="`+m[1]+`"`) {
 			t.Errorf("page.js asks for %q, but no page has it", m[1])
+		}
+	}
+}
+
+// TestNear checks the entries at the end of a page. They must help somebody with a similar error.
+func TestNear(t *testing.T) {
+	s, files := buildSite(t)
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		for _, n := range e.Near {
+			if n.Path == e.Path || n.IsCheck() != e.IsCheck() {
+				t.Errorf("%s leads to %s", e.Path, n.Path)
+			}
+		}
+	}
+	page := string(files["errors/docker/port-already-allocated/index.html"])
+	_, near, _ := strings.Cut(page, "Not your error?")
+	if !strings.Contains(near, "errors/js/node/address-already-in-use/") {
+		t.Error("the Docker error about a port doesn't lead to the one of Node.js")
+	}
+}
+
+// TestSearch checks that every page has exactly one search.
+func TestSearch(t *testing.T) {
+	_, files := buildSite(t)
+	for name, data := range files {
+		if path.Ext(name) != ".html" {
+			continue
+		}
+		count := 0
+		for _, id := range []string{"quick", "find", "text"} {
+			count += strings.Count(string(data), ` id="`+id+`"`)
+		}
+		if count != 1 {
+			t.Errorf("%s has %d searches, want 1", name, count)
 		}
 	}
 }

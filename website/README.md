@@ -23,7 +23,8 @@ After a change, stop it with Ctrl+C and start it again.
 | `main.go` | Writes the website into `website/public`, and shows it |
 | `site.go` | Reads the handbook and fills the pages |
 | `install.go` | The files and commands on the install page |
-| `github.go` | Asks GitHub for the newest version and for everybody who helped |
+| `near.go` | Finds the similar errors for the end of each page |
+| `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |

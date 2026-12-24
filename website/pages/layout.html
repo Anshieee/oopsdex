@@ -29,7 +29,13 @@
 <header>
 <div class="wide">
 <a class="brand" href="{{.Root}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44">Oopsdex</a>
-<nav aria-label="Main">
+{{if .Search}}<!-- method="dialog" never sends the text anywhere. page.js shows the search. -->
+<form method="dialog" class="quick" role="search" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg>
+<textarea id="quick" rows="1" aria-label="Search errors, or paste one" placeholder="Search errors" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><kbd>/</kbd>
+<div class="hits" hidden><p role="status"></p><ul></ul></div>
+</form>
+{{end}}<nav aria-label="Main">
 <a href="{{.Root}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
 <a href="{{.Root}}security/"{{if .In "security/"}} aria-current="page"{{end}}>Security</a>
 <a href="{{.Root}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>

@@ -17,7 +17,7 @@ func fakeGitHub(t *testing.T) github {
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	author := func(name, kind string) string {
-		return fmt.Sprintf(`{"author":{"login":%q,"type":%q,"avatar_url":"%s/picture?v=4"}}`, name, kind, server.URL)
+		return fmt.Sprintf(`{"sha":"commit of %s","author":{"login":%q,"type":%q,"avatar_url":"%s/picture?v=4"}}`, name, name, kind, server.URL)
 	}
 	mux.HandleFunc("/api/releases/latest", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer secret" {
@@ -44,7 +44,7 @@ func fakeGitHub(t *testing.T) github {
 
 func TestPeople(t *testing.T) {
 	g := fakeGitHub(t)
-	people, files, err := g.people()
+	people, made, files, err := g.people()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,6 +61,10 @@ func TestPeople(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.People, s.pictures = people, files
+	s.addAuthors(map[string]string{
+		"handbook/" + s.Errors[0].Path + ".md": "commit of ana",
+		"handbook/" + s.Errors[1].Path + ".md": "commit of helper[bot]",
+	}, made)
 	built, err := s.build()
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +73,12 @@ func TestPeople(t *testing.T) {
 	for _, want := range []string{`href="https://github.com/ana"`, `src="people/ana.png"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the start page has no %s", want)
+		}
+	}
+	for i, want := range []bool{true, false, false} { // ana, a bot, and nobody
+		page := string(built[s.Errors[i].Path+"/index.html"])
+		if strings.Contains(page, `Added by <a href="https://github.com/ana">`) != want || strings.Contains(page, "Added by") != want {
+			t.Errorf("%s: it should say who added it: %v", s.Errors[i].Path, want)
 		}
 	}
 	if len(built["people/ana.png"]) == 0 {
