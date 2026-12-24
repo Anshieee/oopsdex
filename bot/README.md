@@ -14,7 +14,7 @@ the [handbook](../handbook), without AI.
 
 ## Work on it
 
-You need Go and Node.js 22. There is nothing to install.
+You need Go and Node.js 24. There is nothing to install.
 
 ```sh
 go run ./bot > bot/handbook.json   # the handbook for the bot, again after every change to it

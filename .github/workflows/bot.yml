@@ -28,7 +28,7 @@ jobs:
           go-version-file: go.mod
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24 # the same as in ci.yml: older ones can't read every pattern
       - run: go run ./bot > bot/handbook.json
       - run: node --test bot/bot.test.js
       - name: Publish

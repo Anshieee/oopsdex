@@ -35,6 +35,10 @@ jobs:
         run: GOOS=darwin GOARCH=arm64 go vet ./...
       - run: go test ./...
       - run: go build -o oopsdex-bin .
+      - uses: actions/setup-node@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          node-version: 24 # the same as in bot.yml, so that we notice problems here
       # The bot uses the handbook in JavaScript, which reads some patterns differently.
       - name: Check the Discord bot
         if: matrix.os == 'ubuntu-latest'
