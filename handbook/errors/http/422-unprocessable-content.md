@@ -3,9 +3,11 @@ title: The server didn't accept a value you sent (422)
 match:
   - 'responded with a status of 422 \('
   - 'Request failed with status code 422'
+  - '(GET|HEAD|POST|PUT|PATCH|DELETE) https?://\S+ 422 \('
 example:
   - 'Failed to load resource: the server responded with a status of 422 (Unprocessable Content)'
   - 'AxiosError: Request failed with status code 422'
+  - 'POST http://localhost:8000/api/posts 422 (Unprocessable Content)'
 links:
   - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422
   - https://laravel.com/docs/validation
