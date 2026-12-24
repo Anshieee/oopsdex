@@ -3,13 +3,15 @@
 #
 #   scripts/discord.sh release v0.3.0         a new release, in #announcements
 #   scripts/discord.sh merged <from> <to>     what these commits brought: a thank-you in
-#                                             #general and new entries in #errors
+#                                             #general, new entries in #errors and
+#                                             #security-checks
 #   scripts/discord.sh task                   an open beginner task, in #general
 #   scripts/discord.sh test                   a short message in each channel
 #
 # Each channel has a webhook. Its address is a secret, because everybody who knows it
-# can post there: DISCORD_ANNOUNCEMENTS, DISCORD_GENERAL and DISCORD_ERRORS. Without
-# one, nothing is posted there. DRY_RUN=1 prints the messages instead.
+# can post there: DISCORD_ANNOUNCEMENTS, DISCORD_GENERAL, DISCORD_ERRORS and
+# DISCORD_SECURITY. Without one, nothing is posted there. DRY_RUN=1 prints the messages
+# instead.
 set -euo pipefail
 
 repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
@@ -50,7 +52,8 @@ post() {
 }
 
 # plain makes text from other people safe to show: one line, without formatting.
-plain() { tr -s '[:cntrl:]' ' ' <<<"$1" | sed 's/[][\\*_~`|<>()#]/\\&/g; s/ *$//'; }
+# Round brackets stay as they are: Discord shows the \ in front of them inside a link.
+plain() { tr -s '[:cntrl:]' ' ' <<<"$1" | sed 's/[][\\*_~`|<>#]/\\&/g; s/ *$//'; }
 
 release() {
   post ANNOUNCEMENTS "@everyone **Oopsdex $1 is out** 🎉
@@ -87,27 +90,40 @@ It's your first one here, welcome! Write a message in this channel to get the **
   post GENERAL "$text"
 }
 
-# new_entries tells about the handbook entries that a commit added.
+# new_entries tells about the handbook entries that a commit added: security checks in
+# #security-checks, all others in #errors.
 new_entries() {
-  local file title kind link list='' count=0
+  local security=SECURITY
+  # Without an address for #security-checks, the news still goes to #errors.
+  if [ -z "${DISCORD_SECURITY:-}" ]; then security=ERRORS; fi
+  list_entries "$1" ERRORS "New in the handbook" CONTRIBUTING.md 'handbook/*.md' ':!handbook/security/*'
+  list_entries "$1" "$security" "New security checks" CONTRIBUTING.md#adding-a-security-check 'handbook/security/*.md'
+}
+
+# list_entries <commit> <channel> <headline> <guide> <files...> posts the new files as a list.
+list_entries() {
+  local commit=$1 channel=$2 headline=$3 guide=$4 file title kind link list='' count=0
+  shift 4
   while IFS= read -r file; do
-    title=$(git show "$1:$file" | sed -n "s/^title: *//p" | head -1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")
-    kind='Error'
-    if [[ $file == handbook/security/* ]]; then kind='Security check'; fi
+    title=$(git show "$commit:$file" | sed -n "s/^title: *//p" | head -1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")
     link=${file#handbook/}
     link=$site/${link%.md}/ # the website shows it a few minutes after the merge
-    if [[ $file == handbook/services/* ]]; then kind='Service' link=$url/blob/main/$file; fi
+    case $file in
+      handbook/security/*) kind='' ;; # the headline says it
+      handbook/services/*) kind='**Service:** ' link=$url/blob/main/$file ;;
+      *) kind='**Error:** ' ;;
+    esac
     count=$((count + 1))
     if [ "$count" -le 8 ]; then list+="
-• **$kind:** [$(plain "$title")]($link)"; fi
-  done < <(git show --format= --name-only --diff-filter=A "$1" -- 'handbook/*.md' ':!*/_template.md')
+• $kind[$(plain "$title")]($link)"; fi
+  done < <(git show --format= --name-only --diff-filter=A "$commit" -- "$@" ':!*/_template.md')
   if [ "$count" -eq 0 ]; then return; fi
   if [ "$count" -gt 8 ]; then list+="
 • … and $((count - 8)) more"; fi
-  post ERRORS "**New in the handbook** 📖
+  post "$channel" "**$headline** 📖
 $list
 
-They are part of the next release. Do you know one that is missing? $url/blob/main/CONTRIBUTING.md"
+They are part of the next release. Do you know one that is missing? $url/blob/main/$guide"
 }
 
 # task picks one beginner task that nobody works on yet.
@@ -128,7 +144,7 @@ It's one small text file, and you don't need Go for it. Want it? Write a comment
 
 test_channels() {
   local channel failed=0
-  for channel in ANNOUNCEMENTS GENERAL ERRORS; do
+  for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY; do
     post "$channel" "Hi, I'm Oopsie! 👋 This is a test. From now on, I post news from GitHub here." || failed=1
   done
   return "$failed"

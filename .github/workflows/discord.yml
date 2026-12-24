@@ -30,6 +30,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       DISCORD_GENERAL: ${{ secrets.DISCORD_GENERAL }}
       DISCORD_ERRORS: ${{ secrets.DISCORD_ERRORS }}
+      DISCORD_SECURITY: ${{ secrets.DISCORD_SECURITY }}
       DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
     steps:
       - uses: actions/checkout@v4
