@@ -3,9 +3,11 @@ title: The server doesn't read this kind of data (415)
 match:
   - 'responded with a status of 415 \('
   - 'Request failed with status code 415'
+  - '(GET|HEAD|POST|PUT|PATCH|DELETE) https?://\S+ 415 \('
 example:
   - 'Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)'
   - 'AxiosError: Request failed with status code 415'
+  - 'POST http://localhost:8000/api/posts 415 (Unsupported Media Type)'
 links:
   - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415
   - https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch
