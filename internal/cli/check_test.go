@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -87,5 +88,60 @@ func TestShowCheck(t *testing.T) {
 	}
 	if _, out, _ := oopsdex("", "list", "security"); strings.Count(out, "\n") < 25 {
 		t.Errorf("list security:\n%s", out)
+	}
+}
+
+func TestCheckSince(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("Git isn't installed")
+	}
+	folder := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Dir = folder
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	const unsafe = "c.InsecureSkipVerify = true\n"
+	git("init", "-q")
+	git("symbolic-ref", "HEAD", "refs/heads/main")
+	writeFile(t, folder, "old.go", unsafe)
+	writeFile(t, folder, "main.go", "package main\n"+unsafe)
+	git("add", "-A")
+	git("commit", "-q", "-m", "x")
+	git("checkout", "-q", "-b", "work")
+
+	code, out, errOut := oopsdex("", "check", "--since", "main", folder)
+	if code != exitOK || !strings.Contains(out, "No known problems found on these lines") {
+		t.Errorf("nothing changed: exit code %d:\n%s%s", code, out, errOut)
+	}
+	if code, out, _ = oopsdex("", "check", "--since=main", "--json", folder); code != exitOK || strings.TrimSpace(out) != "[]" {
+		t.Errorf("nothing changed, JSON: exit code %d, output %q", code, out)
+	}
+
+	writeFile(t, folder, "main.go", "package main\n"+unsafe+unsafe)
+	writeFile(t, folder, "new.go", unsafe)
+	code, out, _ = oopsdex("", "check", folder, "--since", "main")
+	if code != exitProblem || !strings.Contains(out, "since main") || !strings.Contains(out, "main.go:3\n") ||
+		!strings.Contains(out, "new.go:1\n") || !strings.Contains(out, "in 2 places") {
+		t.Errorf("exit code %d:\n%s", code, out)
+	}
+
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"check", folder, "--since"}, "name of a branch"},
+		{[]string{"check", folder, "--since="}, "name of a branch"},
+		{[]string{"check", "--since", "--json", folder}, "name of a branch"},
+		{[]string{"check", "--since", "nope", folder}, "no branch or commit"},
+		{[]string{"check", "--since", "main", t.TempDir()}, "isn't in a Git repository"},
+		{[]string{"watch", "--since=main", folder}, "unknown option"},
+	} {
+		if code, out, errOut := oopsdex("", tt.args...); code != exitFailure || !strings.Contains(errOut, tt.want) || out != "" {
+			t.Errorf("%v: exit code %d, output %q, error %q", tt.args, code, out, errOut)
+		}
 	}
 }

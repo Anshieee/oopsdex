@@ -31,6 +31,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/logs/` | Reads logs of any size and encoding |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
 | `internal/check/` | Finds possible security problems in code |
+| `internal/changes/` | Asks Git which lines are new or changed, for `check --since` |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
 | `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
@@ -47,6 +48,7 @@ and they never use `cli`:
 main → cli ─→ dashboard → explain, check, project, requests
            ├→ explain   → handbook, logs, project
            ├→ check     → handbook, logs, project
+           ├→ changes
            ├→ watch     → handbook, project
            ├→ packages  → project
            ├→ outage    → project
@@ -84,6 +86,9 @@ projects, because false alarms make people stop reading.
 
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
+
+With `--since`, it reads the project as before. Then it leaves out every place on a line that
+`internal/changes` doesn't know as new. That package starts Git, so the website can't use it.
 
 The checks in `handbook/security/secrets/` look for passwords and keys, and differ a little:
 

@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/ultradevx/oopsdex/internal/changes"
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
@@ -35,6 +36,8 @@ Usage:
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex check [folder]           find possible security problems and passwords in your code
+  oopsdex check --since main       only on lines that are new or changed since your branch
+                                   left main
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
@@ -342,10 +345,34 @@ func folderAndJSON(cmd string, args []string) (folder string, asJSON bool, err e
 	return folder, asJSON, err
 }
 
+// takeSince takes "--since main" or "--since=main" out of the arguments of check.
+func takeSince(args []string) (branch string, given bool, rest []string) {
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--since" {
+			branch, given = "", true
+			if i++; i < len(args) {
+				branch = args[i]
+			}
+		} else if b, ok := strings.CutPrefix(args[i], "--since="); ok {
+			branch, given = b, true
+		} else {
+			rest = append(rest, args[i])
+		}
+	}
+	return branch, given, rest
+}
+
 func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, error) {
+	since, onlyNew, args := takeSince(args)
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
+	}
+	var changed *changes.Lines
+	if onlyNew {
+		if changed, err = changes.Since(folder, since); err != nil {
+			return 0, err
+		}
 	}
 
 	report, err := check.Project(folder, checks)
@@ -355,6 +382,9 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	if report.Files == 0 && len(report.Findings) == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
 		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s", folder, check.Languages(checks))
+	}
+	if onlyNew {
+		report.Only(changed.Has)
 	}
 	code := exitOK
 	if len(report.Findings) > 0 {
@@ -367,7 +397,7 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	if err != nil {
 		return 0, err
 	}
-	printCheck(stdout, report, frameworks)
+	printCheck(stdout, report, frameworks, since)
 	return code, nil
 }
 

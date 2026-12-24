@@ -106,6 +106,23 @@ func Project(root string, checks []handbook.Check) (Report, error) {
 	return report, nil
 }
 
+// Only leaves out every place that keep doesn't want.
+func (r *Report) Only(keep func(file string, line int) bool) {
+	var findings []Finding
+	for _, f := range r.Findings {
+		var places []Place
+		for _, p := range f.Places {
+			if keep(p.File, p.Line) {
+				places = append(places, p)
+			}
+		}
+		if len(places) > 0 {
+			findings = append(findings, Finding{Check: f.Check, Places: places})
+		}
+	}
+	r.Findings = findings
+}
+
 // named is a text in quotes that belongs to a name like "secretAccessKey". It leaves out a
 // text with [ ], because the handbook has already hidden what is in there.
 var named = regexp.MustCompile(`(?i)((?:secret|passw|token|key)\w*["']?\]?\s*(?:=>|:=|[:=])\s*["'])[^"'\[\]]{4,}(["'])`)

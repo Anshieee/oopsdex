@@ -55,6 +55,7 @@ oopsdex explain "circular import"            # or search with a few words
 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
+oopsdex check --since main                   # only on lines that changed since your branch left main
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
 
@@ -174,6 +175,11 @@ only the place:
 
 A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
 tells you. It only reads the files as they are now, not the old commits.
+
+**Only what you changed:** a big old project can have many results on the first day.
+`oopsdex check --since main` shows only those on lines that are new or changed since your
+branch left `main`, also without a commit. It needs Git. In CI, get all commits first, and
+use `origin/main`.
 
 **What it can't do:** Oopsdex reads one line at a time. It doesn't know where a value
 comes from, so some results are fine, and it misses problems that it has no pattern

@@ -14,13 +14,17 @@ import (
 // maxPlaces is how many places are printed for one problem. --json has all.
 const maxPlaces = 5
 
-func printCheck(w io.Writer, r check.Report, frameworks []string) {
+// printCheck prints the report. since is the branch if it has only new and changed lines.
+func printCheck(w io.Writer, r check.Report, frameworks []string, since string) {
 	if len(frameworks) > 0 {
 		fmt.Fprintln(w, "Found:", strings.Join(frameworks, ", "))
 	}
 	fmt.Fprintf(w, "Read %s. Tests and installed packages are left out.\n", plural(r.Files, "code file"))
 	if r.Others > 0 {
 		fmt.Fprintf(w, "Looked for passwords and keys in %s too.\n", plural(r.Others, "other file"))
+	}
+	if since != "" {
+		fmt.Fprintf(w, "Only lines that are new or changed since %s are shown.\n", printable(since))
 	}
 	fmt.Fprintln(w)
 
@@ -42,6 +46,11 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 
 	if len(r.Unread) > 0 {
 		fmt.Fprintf(w, "Couldn't read %s, for example %s.\n\n", plural(len(r.Unread), "file or folder"), printable(r.Unread[0]))
+	}
+	if len(r.Findings) == 0 && since != "" {
+		fmt.Fprintln(w, "No known problems found on these lines. That doesn't prove they are secure: Oopsdex")
+		fmt.Fprintln(w, "only finds the patterns in its handbook.")
+		return
 	}
 	if len(r.Findings) == 0 {
 		fmt.Fprintln(w, "No known problems found. That doesn't prove the project is secure: Oopsdex only")
