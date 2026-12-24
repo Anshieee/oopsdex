@@ -1,8 +1,9 @@
 name: Discord
 
 # Posts news in our Discord server: a thank-you for merged pull requests, new
-# handbook entries, and one beginner task every Monday. Releases are announced by
-# release.yml, because a release made by a workflow doesn't start another one.
+# handbook entries, and one beginner task every Monday. New tasks are announced by
+# new-tasks.yml, and releases by release.yml, because a release made by a workflow doesn't
+# start another one.
 on:
   push:
     branches: [main]

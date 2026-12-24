@@ -1,0 +1,32 @@
+name: New tasks
+
+# Tells our Discord server about new beginner tasks, with one message for all that were
+# opened around the same time.
+on:
+  issues:
+    types: [opened]
+
+# It only reads. Somebody else's issue starts it too, but the script only uses the tasks of
+# the team.
+permissions:
+  actions: read # to see when it ran last
+  contents: read
+  issues: read
+
+# A newer task stops this run and starts the wait again. So only the last one posts.
+concurrency:
+  group: new-tasks
+  cancel-in-progress: true
+
+jobs:
+  post:
+    if: github.repository == 'ultradevx/oopsdex' # not in forks
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_GENERAL: ${{ secrets.DISCORD_GENERAL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for more tasks
+        run: sleep 300
+      - run: ./scripts/discord.sh tasks "$GITHUB_RUN_ID"

@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Posts news in our Discord server. Used by .github/workflows/discord.yml and release.yml.
+# Posts news in our Discord server. Used by discord.yml, new-tasks.yml and release.yml in
+# .github/workflows.
 #
 #   scripts/discord.sh release v0.3.0         a new release, in #announcements
 #   scripts/discord.sh merged <from> <to>     what these commits brought: a thank-you in
 #                                             #general, new entries in #errors and
 #                                             #security-checks
 #   scripts/discord.sh task                   an open beginner task, in #general
+#   scripts/discord.sh tasks <run>            the beginner tasks that are new since the last
+#                                             run of new-tasks.yml, in #general
 #   scripts/discord.sh test                   a short message in each channel
 #
 # Each channel has a webhook. Its address is a secret, because everybody who knows it
@@ -168,6 +171,55 @@ task() {
 It's one small text file, and you don't need Go for it. Want it? Write a comment on the task, and ask in this channel if you get stuck. Here are all tasks: $all_tasks"
 }
 
+# tasks lists the new beginner tasks. <run> is the number of this run of new-tasks.yml. It
+# looks from the start of the last run that worked to the start of this one, so each task
+# comes exactly once, also if Discord wasn't reachable in between.
+tasks() {
+  local since until new count list
+  until=$(gh api "repos/$repo/actions/runs/$1" --jq .created_at)
+  since=$(gh api "repos/$repo/actions/workflows/new-tasks.yml/runs?status=success&per_page=1" \
+    --jq '.workflow_runs[0].created_at // empty')
+  if [ -z "$since" ]; then since=$(date -u -d "$until - 1 hour" +%Y-%m-%dT%H:%M:%SZ); fi
+  # Everybody can open an issue, so only the ones of the team count.
+  new=$(gh api "repos/$repo/issues?labels=good%20first%20issue&state=open&sort=created&per_page=100" |
+    jq --arg since "$since" --arg until "$until" '[.[]
+      | select(.pull_request | not) | select(.created_at > $since and .created_at <= $until)
+      | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+      | {number, title: .title[:100]}]')
+  count=$(jq length <<<"$new")
+  if [ "$count" -eq 0 ]; then
+    echo "::notice::There are no new beginner tasks."
+    return
+  fi
+  list=$(list_tasks "$new")
+  if [ "$count" -gt 8 ]; then list+="
+• … and $((count - 8)) more"; fi
+  local headline="$count new beginner tasks" ask="Want one? Write a comment on it"
+  if [ "$count" -eq 1 ]; then headline="A new beginner task" ask="Want it? Write a comment on the task"; fi
+  post GENERAL "**$headline** 🛠️
+
+$list
+
+$ask, and ask in this channel if you get stuck. Here are all tasks: $all_tasks"
+}
+
+# list_tasks shows up to 8 of the tasks. If there are more, it takes some from the start, the
+# middle and the end, because similar ones are usually opened one after the other.
+list_tasks() {
+  local number title kind
+  jq -r 'sort_by(.number) as $all | ($all | length) as $n | [$n, 8] | min as $show
+    | range($show) | $all[. * $n / $show | floor] | "\(.number) \(.title)"' <<<"$1" |
+    while read -r number title; do
+      kind=''
+      case $title in
+        'Add error: '*) kind='**Error:** ' title=${title#*: } ;;
+        'Add security check: '*) kind='**Security:** ' title=${title#*: } ;;
+        'Add service: '*) kind='**Service:** ' title=${title#*: } ;;
+      esac
+      echo "• $kind[$(plain "$title")]($url/issues/$number)"
+    done
+}
+
 test_channels() {
   local channel failed=0
   for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY; do
@@ -180,6 +232,7 @@ case ${1:-} in
   release) release "$2" ;;
   merged) merged "$2" "$3" ;;
   task) task ;;
+  tasks) tasks "$2" ;;
   test) test_channels ;;
   *) sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//' && exit 1 ;;
 esac
