@@ -67,7 +67,7 @@ var mistakes = []mistake{
 	{"eval (Python)", "a.py", `result = eval(request.args['q'])`, "security/python/eval"},
 
 	// Settings and packages
-	{"debug mode on a public website", ".env.production", `APP_DEBUG=true`, ""},
+	{"debug mode on a public website", ".env.production", `APP_DEBUG=true`, "security/php/laravel/debug-mode-in-production"},
 	{"certificate not checked (Python)", "a.py", `requests.get(url, verify=False)`, ""},
 }
 
