@@ -10,8 +10,8 @@ import (
 )
 
 // mistake is typical unsafe code. We wrote the list before most of the checks, so it shows
-// honestly what "oopsdex check" finds and what it still misses. One more was on the list, a
-// package with a known problem. "oopsdex packages" finds that.
+// honestly what "oopsdex check" finds and what it still misses. Today, it finds all of them.
+// One more was on the list, a package with a known problem. "oopsdex packages" finds that.
 type mistake struct {
 	name string
 	file string
@@ -33,7 +33,7 @@ var mistakes = []mistake{
 	{"HTML in Blade", "a.blade.php", `<p>{!! $post->body !!}</p>`, "security/php/laravel/unescaped-output"},
 	{"HTML in React", "a.jsx", `<div dangerouslySetInnerHTML={{ __html: post.body }} />`, "security/js/react/unescaped-html"},
 	{"HTML in Vue", "a.vue", `<div v-html="post.body"></div>`, "security/js/vue/unescaped-html"},
-	{"HTML with innerHTML", "a.js", "list.innerHTML = `<li>${name}</li>`;", ""},
+	{"HTML with innerHTML", "a.js", "list.innerHTML = `<li>${name}</li>`;", "security/js/unescaped-html"},
 
 	// Secrets in the code
 	{"AWS key", "a.js", `const key = "` + "AKIA" + `QWERTYUIOP234567";`, "security/secrets/aws-access-key"},
@@ -45,29 +45,29 @@ var mistakes = []mistake{
 	{"password in a Dockerfile", "Dockerfile", `ENV DB_PASSWORD=Sup3rGeheim`, "security/secrets/password-in-dockerfile"},
 
 	// Login and access
-	{"md5 passwords (PHP)", "a.php", `$user->password = md5($request->password);`, ""},
+	{"md5 passwords (PHP)", "a.php", `$user->password = md5($request->password);`, "security/php/password-with-md5"},
 	{"md5 passwords (Python)", "a.py", `password_hash = hashlib.md5(password.encode()).hexdigest()`, "security/python/weak-password-hash"},
 	{"unchecked login token (Node.js)", "a.js", `const user = jwt.decode(req.headers.authorization);`, "security/js/node/login-token-not-checked"},
-	{"unchecked login token (Python)", "a.py", `data = jwt.decode(token, options={"verify_signature": False})`, ""},
+	{"unchecked login token (Python)", "a.py", `data = jwt.decode(token, options={"verify_signature": False})`, "security/python/jwt-not-verified"},
 	{"Math.random for tokens", "a.js", `const resetToken = Math.random().toString(36).slice(2);`, "security/js/predictable-token"},
-	{"login cookie that scripts can read", "a.js", `res.cookie('session', id, { httpOnly: false });`, ""},
-	{"CORS for every website, with login", "a.js", `app.use(cors({ origin: true, credentials: true }));`, ""},
+	{"login cookie that scripts can read", "a.js", `res.cookie('session', id, { httpOnly: false });`, "security/js/node/cookie-readable-by-scripts"},
+	{"CORS for every website, with login", "a.js", `app.use(cors({ origin: true, credentials: true }));`, "security/js/node/cors-allows-every-website"},
 	{"mass assignment in Laravel", "a.php", `protected $guarded = [];`, "security/php/laravel/mass-assignment"},
 
 	// Files and addresses
 	{"upload keeps the name", "a.php", `move_uploaded_file($_FILES['f']['tmp_name'], 'uploads/' . $_FILES['f']['name']);`, "security/php/upload-keeps-name"},
-	{"visitor chooses the PHP file", "a.php", `include $_GET['page'] . '.php';`, ""},
+	{"visitor chooses the PHP file", "a.php", `include $_GET['page'] . '.php';`, "security/php/file-from-input"},
 	{"visitor chooses the file (Node.js)", "a.js", `res.sendFile(path.join(__dirname, 'files', req.query.name));`, "security/js/node/file-path-from-request"},
 	{"visitor chooses the address", "a.js", `const r = await fetch(req.query.url);`, "security/js/node/address-from-request"},
 	{"visitor chooses the redirect", "a.php", `return redirect($request->input('next'));`, "security/php/redirect-from-request"},
 
 	// Foreign data that runs
-	{"unserialize (PHP)", "a.php", `$cart = unserialize($_COOKIE['cart']);`, ""},
-	{"pickle (Python)", "a.py", `data = pickle.loads(request.body)`, ""},
+	{"unserialize (PHP)", "a.php", `$cart = unserialize($_COOKIE['cart']);`, "security/php/unserialize-input"},
+	{"pickle (Python)", "a.py", `data = pickle.loads(request.body)`, "security/python/pickle-from-input"},
 	{"eval (Python)", "a.py", `result = eval(request.args['q'])`, "security/python/eval"},
 
 	// Settings and packages
-	{"debug mode on a public website", ".env.production", `APP_DEBUG=true`, ""},
+	{"debug mode on a public website", ".env.production", `APP_DEBUG=true`, "security/php/laravel/debug-mode-in-production"},
 	{"certificate not checked (Python)", "a.py", `requests.get(url, verify=False)`, "security/python/tls-check-off"},
 }
 
