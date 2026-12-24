@@ -3,9 +3,11 @@ title: The server doesn't know who is asking (401)
 match:
   - 'responded with a status of 401 \('
   - 'Request failed with status code 401'
+  - '(GET|HEAD|POST|PUT|PATCH|DELETE) https?://\S+ 401 \('
 example:
   - 'Failed to load resource: the server responded with a status of 401 (Unauthorized)'
   - 'AxiosError: Request failed with status code 401'
+  - 'GET http://localhost:5173/api/me 401 (Unauthorized)'
 links:
   - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401
   - https://developer.mozilla.org/en-US/docs/Web/API/Request/credentials

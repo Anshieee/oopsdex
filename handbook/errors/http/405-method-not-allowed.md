@@ -3,9 +3,11 @@ title: The address exists, but not for this method (405)
 match:
   - 'responded with a status of 405 \('
   - 'Request failed with status code 405'
+  - '(GET|HEAD|POST|PUT|PATCH|DELETE) https?://\S+ 405 \('
 example:
   - 'Failed to load resource: the server responded with a status of 405 (Method Not Allowed)'
   - 'AxiosError: Request failed with status code 405'
+  - 'POST http://localhost:5173/api/posts 405 (Method Not Allowed)'
 links: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405
 ---
 

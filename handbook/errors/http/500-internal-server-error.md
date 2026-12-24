@@ -3,9 +3,11 @@ title: The server crashed while answering (500)
 match:
   - 'responded with a status of 500 \('
   - 'Request failed with status code 500'
+  - '(GET|HEAD|POST|PUT|PATCH|DELETE) https?://\S+ 500 \('
 example:
   - 'Failed to load resource: the server responded with a status of 500 (Internal Server Error)'
   - 'AxiosError: Request failed with status code 500'
+  - 'GET http://localhost:5173/api/posts 500 (Internal Server Error)'
 links: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500
 ---
 

@@ -3,9 +3,11 @@ title: The server knows you but doesn't allow this (403)
 match:
   - 'responded with a status of 403 \('
   - 'Request failed with status code 403'
+  - '(GET|HEAD|POST|PUT|PATCH|DELETE) https?://\S+ 403 \('
 example:
   - 'Failed to load resource: the server responded with a status of 403 (Forbidden)'
   - 'AxiosError: Request failed with status code 403'
+  - 'GET http://localhost:5173/api/admin 403 (Forbidden)'
 links: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403
 ---
 
