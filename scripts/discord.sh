@@ -19,16 +19,20 @@ url=https://github.com/$repo
 site=https://${repo%/*}.github.io/${repo#*/}
 all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
-# post <channel> <text> [everyone] posts as Oopsie, with the picture for that channel.
+# In each channel, Oopsie has another job, with its own name and picture (docs/oopsie).
+# Oopsie Builder is in #github-updates, where GitHub itself posts.
+declare -A jobs=([ANNOUNCEMENTS]=News [GENERAL]=Buddy [ERRORS]=Fixer [SECURITY]=Cyber)
+
+# post <channel> <text> [everyone] posts as the Oopsie of that channel.
 # Names and titles come from other people, so they can't mention anybody
 # (allowed_mentions). Only use "everyone" for text that is all ours.
 # Flag 4 hides the link previews.
 post() {
-  local secret=DISCORD_$1 body
+  local secret=DISCORD_$1 job=${jobs[$1]} body
   local webhook=${!secret:-}
   body=$(jq -n --arg text "$2" --arg mention "${3:-}" \
-    --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie/${1,,}.png" '{
-    username: "Oopsie", avatar_url: $avatar, content: $text[:2000], flags: 4, allowed_mentions: {parse: [$mention | select(. != "")]}
+    --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie/${job,,}.png" --arg name "Oopsie $job" '{
+    username: $name, avatar_url: $avatar, content: $text[:2000], flags: 4, allowed_mentions: {parse: [$mention | select(. != "")]}
   }')
   if [ -n "${DRY_RUN:-}" ]; then
     echo "$1 $body"
@@ -145,7 +149,7 @@ It's one small text file, and you don't need Go for it. Want it? Write a comment
 test_channels() {
   local channel failed=0
   for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY; do
-    post "$channel" "Hi, I'm Oopsie! 👋 This is a test. From now on, I post news from GitHub here." || failed=1
+    post "$channel" "Hi, I'm Oopsie ${jobs[$channel]}! 👋 This is a test. From now on, I post news from GitHub here." || failed=1
   done
   return "$failed"
 }
