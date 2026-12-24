@@ -2,18 +2,7 @@
 <section class="hero">
 <div class="wide">
 <h1>Paste your error</h1>
-<!-- Our logo, but Oopsie looks over the box. page.js moves the eyes. -->
-<svg class="face" viewBox="10 48 492 290" aria-hidden="true">
-<rect x="10" y="48" width="492" height="400" rx="128" fill="#ff4a36"/>
-<rect x="48" y="84" width="416" height="400" rx="92" fill="#16171d"/>
-<g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
-<g class="eye"><circle cx="162" cy="258" r="44" fill="#16171d"/><circle cx="177" cy="242" r="14" fill="#fff"/></g>
-<g class="eye small"><circle cx="336" cy="282" r="31" fill="#16171d"/><circle cx="346" cy="271" r="10" fill="#fff"/></g>
-<!-- The eyelids move with the result, but never over the red frame. -->
-<clipPath id="inside"><rect x="48" y="84" width="416" height="400" rx="92"/></clipPath>
-<g fill="#16171d" clip-path="url(#inside)"><g class="lid"><rect x="68" y="134" width="188" height="54" transform="rotate(5 162 232)"/></g><g class="lid small"><rect x="268" y="192" width="136" height="42" transform="rotate(-7 336 264)"/></g></g>
-<path d="M349 84L392 84 384 114 424 134 388 188 394 148 342 128z" fill="#ffcf33" stroke="#ffcf33" stroke-width="6" stroke-linejoin="round"/>
-</svg>
+{{template "face"}}
 <!-- method="dialog" never sends the text anywhere, even when page.js doesn't load. -->
 <form method="dialog" id="search">
 <label class="hidden" for="text">Your error or log</label>
@@ -25,6 +14,7 @@
 <div id="result" class="hits" hidden><p role="status"></p><ul></ul></div>
 <noscript><p class="note">The box needs JavaScript. You can also choose your error from <a href="errors/">the list</a>.</p></noscript>
 <p class="try">Or look at one: <a href="errors/js/npm/eresolve/">npm ERESOLVE</a> <a href="errors/js/blocked-by-cors/">CORS policy</a> <a href="errors/git/permission-denied-publickey/">Permission denied (publickey)</a></p>
+<p class="more"><a href="check/">Check your whole project for security problems</a></p>
 </div>
 </section>
 <section class="ink">

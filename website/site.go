@@ -9,11 +9,14 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/packages"
 )
 
 //go:embed pages
@@ -31,6 +34,8 @@ type site struct {
 	Version  string            // the newest release, if we asked GitHub
 	People   []person          // everybody who helped, if we asked GitHub
 	pictures map[string][]byte // of these people
+	program  map[string][]byte // what the page check/ runs, see buildProgram
+	checks   []handbook.Check
 }
 
 // entry is the page of one error or one security check.
@@ -115,7 +120,7 @@ func load(files fs.FS, url string) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &site{files: files, URL: url}
+	s := &site{files: files, URL: url, checks: checks}
 	for _, e := range errs {
 		p := entry{Path: "errors/" + e.ID, Title: e.Title, Example: e.Examples[0], WhyTitle: "Cause",
 			Why: markdown(e.Cause), Fix: markdown(e.Fix), Links: e.Links, Summary: summary(e.Cause)}
@@ -221,10 +226,15 @@ type page struct {
 	Entry       entry
 	Systems     []system
 	Hint        string // example words for the search in a list
+	Policy      string // what the browser allows the page to do, see checkPolicy
 }
 
 // In says whether the page belongs to a part of the website, like "errors/".
 func (p page) In(part string) bool { return strings.HasPrefix(p.Path, part) }
+
+// Languages and Lists say what the page check/ can read.
+func (p page) Languages() string { return check.Languages(p.Site.checks) }
+func (p page) Lists() string     { return packages.Formats }
 
 // Search says whether the page needs the small search at the top. The start page and the
 // lists have a larger one.
@@ -264,6 +274,8 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: fmt.Sprintf("%d security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
 		add("install/index.html", "install.html", page{Path: "install/", Title: "Install Oopsdex", Systems: systems,
 			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),
+		add("check/index.html", "check.html", page{Path: "check/", Title: "Check your project for security problems", Policy: checkPolicy,
+			Description: "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device."}),
 		// GitHub shows it for every wrong address, so it needs full links.
 		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)
@@ -290,9 +302,11 @@ func (s *site) build() (map[string][]byte, error) {
 			return nil, err
 		}
 	}
-	for name, data := range s.pictures {
-		files[name] = data
+	if files["check/data.json"], err = s.checkData(); err != nil {
+		return nil, err
 	}
+	maps.Copy(files, s.pictures)
+	maps.Copy(files, s.program)
 	err = fs.WalkDir(staticFiles, "static", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -307,7 +321,8 @@ func (s *site) build() (map[string][]byte, error) {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "page.js", "search.js", "search.json"}
+	kept := []string{"style.css", "page.js", "search.js", "search.json", "check/report.js", "check/worker.js", "check/run.js",
+		"check/files.js", "check/data.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {
 		hash.Write(files[name])
@@ -315,11 +330,12 @@ func addVersion(files map[string][]byte) {
 	version := fmt.Sprintf("?v=%x", hash.Sum(nil)[:4])
 	var names []string
 	for _, name := range kept {
-		names = append(names, name+`"`, name+version+`"`)
+		names = append(names, path.Base(name)+`"`, path.Base(name)+version+`"`)
 	}
 	add := strings.NewReplacer(names...)
 	for name, data := range files {
-		if name == "page.js" || path.Ext(name) == ".html" {
+		ours := path.Ext(name) == ".js" && name != "check/wasm_exec.js"
+		if ours || path.Ext(name) == ".html" {
 			files[name] = []byte(add.Replace(string(data)))
 		}
 	}

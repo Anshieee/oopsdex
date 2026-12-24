@@ -1,0 +1,44 @@
+{{define "main"}}
+<section class="hero check" id="top">
+<div class="wide">
+<h1>Check your project</h1>
+<p class="lead">Finds passwords in your code, risky lines, and packages with known security problems.</p>
+{{template "face"}}
+<!-- report.js shows the buttons, because they do nothing without it. -->
+<form method="dialog" id="box">
+<p id="say" role="status">Your code stays on this device.</p>
+<div class="buttons" hidden>
+<button type="button" id="folder" class="button">Open a folder</button>
+<button type="button" id="file">Open a ZIP or a file</button>
+</div>
+<p id="note"></p>
+<input type="file" id="folders" aria-label="The folder of a project" webkitdirectory hidden>
+<input type="file" id="files" aria-label="A ZIP file, or files of a project" multiple hidden>
+</form>
+<noscript><p class="note">This page needs JavaScript. You can also <a href="../install/">install Oopsdex</a> and run <code>oopsdex check</code>.</p></noscript>
+<p class="try" hidden>No project here? <a href="?example" id="example">Look at an example</a></p>
+</div>
+</section>
+<div class="wide" id="report" hidden></div>
+{{range .Site.Checks}}<template id="{{.Path}}" data-title="{{.Title}}"><article><h3>Risk</h3>{{.Why}}</article><article><h3>Fix</h3>{{.Fix}}<p><a href="../{{.Path}}/" target="_blank">More about this</a></p></article></template>
+{{end}}<section class="ink"><div class="wide halves know">
+<div>
+<h2>How do I know that my code stays here?</h2>
+<p>The check runs in your browser. This page has a rule that blocks requests to other websites, except to two public lists of security problems: OSV.dev and Packagist. They are only asked when you press the button for it.</p>
+<p>Try it: turn off your internet when the page says that it is ready. The check still works.</p>
+</div>
+<div>
+<h2>What does it look for?</h2>
+<p>The same as the program: all <a href="../security/">{{len .Site.Checks}} security checks</a> of the handbook, for {{.Languages}}, and passwords in the code. Known keys, like those of AWS and Stripe, are found in every text file. Packages come from {{.Lists}}.</p>
+<p>Open the main folder of your project, because this page can't see what is in the folders above it.</p>
+<p>Is a project on GitHub? Add <code>/archive/HEAD.zip</code> to its address to download it.</p>
+<p>Oopsdex reads single lines, so it can report good code and miss real problems. Nothing found doesn't mean that a project is secure.</p>
+</div>
+<div>
+<h2>Can it do this after every change?</h2>
+<p>Yes. <a href="../install/">Install Oopsdex</a>, a small free program with the same checks, and run these in your project, or in your CI:</p>
+<div class="code"><pre><code>oopsdex check</code></pre></div>
+<div class="code"><pre><code>oopsdex packages</code></pre></div>
+</div>
+</div></section>
+{{end}}

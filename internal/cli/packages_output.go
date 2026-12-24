@@ -84,8 +84,11 @@ func printPackage(w io.Writer, r packages.Result) {
 		fmt.Fprintf(w, "     %-8s  %s\n               %s\n", p.Severity, shorten(printable(p.Title), maxTitle), printable(p.Link))
 	}
 	fmt.Fprintf(w, "\n   Fix:\n")
-	for _, line := range packageFix(r) {
-		fmt.Fprintf(w, "     %s\n", printable(line))
+	fix := r.Fix()
+	for _, line := range slices.Concat(strings.Split(fix.Todo, "\n"), fix.Updates, []string{fix.Else}) {
+		if line != "" {
+			fmt.Fprintf(w, "     %s\n", printable(line))
+		}
 	}
 	fmt.Fprintln(w)
 }
@@ -101,46 +104,6 @@ func shorten(text string, most int) string {
 		text = text[:i]
 	}
 	return strings.TrimRight(text, " ,:;-(") + " …"
-}
-
-func packageFix(r packages.Result) []string {
-	if r.Problems[0].Malicious {
-		return []string{
-			"Somebody made this version to attack people. Remove it now.",
-			"Then replace every password and key on the computers that installed it.",
-		}
-	}
-	var updates []string
-	for i, file := range r.Files {
-		if i == 3 {
-			updates = append(updates, "and the same for "+plural(len(r.Files)-i, "more list"))
-			break
-		}
-		updates = append(updates, r.Update(file))
-	}
-	const bigStep = "That is a big step, so read first what changed."
-	switch {
-	case r.Above != "": // nobody wrote down which version is good, or whether there is one
-		fix := []string{"Versions up to " + r.Above + " have a problem. If there is a newer one, update to it."}
-		if packages.BigStep(r.Version, r.Above) {
-			fix = append(fix, bigStep)
-		} else {
-			fix = append(fix, updates...)
-		}
-		return append(fix, "If there is none, look at the links, or use another package.")
-	case r.UpdateTo == "":
-		return []string{"No fixed version is known. Look at the links, or use another package."}
-	}
-	var fix []string
-	if packages.BigStep(r.Version, r.UpdateTo) {
-		fix = append(fix, "Update to "+r.UpdateTo+" or newer. "+bigStep)
-	} else {
-		fix = append([]string{"Update to " + r.UpdateTo + " or newer:"}, updates...)
-	}
-	if r.NoFix > 0 {
-		fix = append(fix, fmt.Sprintf("For %d of the problems, no fixed version is known. Look at the links.", r.NoFix))
-	}
-	return fix
 }
 
 // jsonPackageProblem is the --json format of packages. Other tools depend on it: add

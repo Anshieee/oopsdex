@@ -39,6 +39,9 @@ func run(address string, online, serve bool) error {
 			return err
 		}
 	}
+	if s.program, err = buildProgram(); err != nil {
+		return err
+	}
 	files, err := s.build()
 	if err != nil {
 		return err

@@ -1,18 +1,14 @@
 package packages
 
 import (
-	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
-	"net/http"
 	"slices"
 	"strings"
 	"sync"
-	"time"
 )
 
 // OSV is the address of OSV.dev, a public and free list of security problems in packages.
@@ -72,11 +68,7 @@ var Public = Sources{OSV, Packagist}
 // packages to Packagist. It also asks about the versions that it suggests. It sends nothing
 // else, and returns the packages with known problems, the worst first.
 func Ask(from Sources, list []Package) ([]Result, error) {
-	a := asker{from: from, client: http.Client{
-		Timeout: 60 * time.Second,
-		// The questions only go to the two addresses, never to one that an answer names.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}}
+	a := asker{from}
 
 	// First all packages with short answers, then the details of the few that have problems.
 	var php []Package
@@ -175,10 +167,7 @@ func each(n int, do func(i int) error) error {
 	return cmp.Or(errs...)
 }
 
-type asker struct {
-	from   Sources
-	client http.Client
-}
+type asker struct{ from Sources }
 
 // query is everything that OSV.dev gets to know about a package.
 type query struct {
@@ -280,15 +269,14 @@ func (a asker) askOSV(path string, question, answer any) error {
 // post sends a question to one of the lists. If there is no answer, the packages count as
 // not checked, never as fine.
 func (a asker) post(name, address, kind string, question []byte, answer any) error {
-	res, err := a.client.Post(address, kind, bytes.NewReader(question))
+	status, body, err := send(address, kind, question)
 	if err != nil {
 		return fmt.Errorf("can't reach %s, so the packages weren't checked. Check your internet connection", name)
 	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s answered %q, so the packages weren't checked. Please try again later", name, res.Status)
+	if status != 200 {
+		return fmt.Errorf("%s answered with the status %d, so the packages weren't checked. Please try again later", name, status)
 	}
-	if err := json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(answer); err != nil {
+	if err := json.Unmarshal(body, answer); err != nil {
 		return unreadable(name)
 	}
 	return nil

@@ -175,6 +175,61 @@ summary { width: fit-content; margin-top: 14px; padding-block: 6px; font-weight:
 .entries a:hover { color: var(--accent); }
 .entries code { display: block; margin-top: 5px; overflow: hidden; color: var(--quiet); font-size: 14.5px; font-weight: 400; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
 
+/* The page check/. Its top gets small after a check, so the report is in sight. */
+.lead { margin: 16px auto 0; max-width: 46ch; font-size: 19px; font-weight: 500; text-wrap: balance; }
+#box { position: relative; max-width: 760px; margin-inline: auto; padding: 26px 24px; border: 2px solid #4a4c59; border-radius: 28px; background: #262831; }
+#box.over { border-color: #ffcf33; outline: 2px solid #ffcf33; }
+#box p { margin: 0; }
+#say { font-size: 20px; font-weight: 600; text-wrap: balance; }
+#box .buttons { justify-content: center; margin-top: 18px; }
+#box .buttons[hidden], .try[hidden] { display: none; }
+#box .buttons button:nth-child(2) { background: none; color: #fff; box-shadow: inset 0 0 0 2px #4a4c59; }
+#box .buttons button:nth-child(2):hover { background: #3a3c47; }
+#note:not(:empty) { margin-top: 16px; color: #c9cad1; font-size: 15.5px; }
+.more { margin: 18px 0 0; font-weight: 600; }
+.plain { padding: 10px 0; background: none; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.busy .eye { animation: read 1.6s ease-in-out infinite alternate; }
+@keyframes read { from { transform: translate(-22px, 14px); } to { transform: translate(22px, 14px); } }
+@media (prefers-reduced-motion: reduce) { .busy .eye { animation: none; } }
+.check.done h1, .check.done .lead, .check.done .try { display: none; }
+.check.done .wide { padding-block: 8px 34px; }
+.check.done .face { width: 190px; margin-top: 0; }
+
+#report section + section, #report > * + p { margin-top: 46px; }
+.rows { margin-top: 14px; border-top: 2px solid var(--line); }
+.rows details { border-bottom: 1px solid var(--line); }
+.rows summary { display: flex; align-items: baseline; gap: 4px 14px; width: auto; margin: 0; padding: 16px 0; font-size: 19px; line-height: 1.35; }
+.rows summary::before { content: ""; flex: none; align-self: center; width: 9px; height: 9px; margin: 0 5px 0 3px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(-45deg); transition: transform .15s; }
+.rows [open] > summary::before { transform: rotate(45deg); }
+.rows summary::-webkit-details-marker { display: none; }
+.rows summary:hover { color: var(--accent); }
+.rows summary small { margin-left: auto; flex: none; color: var(--quiet); font-size: 16px; font-weight: 500; }
+.rows > div { padding: 12px 0; }
+.places { margin: 0 0 6px; padding: 14px 20px; list-style: none; border-radius: 14px; background: var(--code); color: #fff; }
+.places li { padding-block: 7px; }
+.places li > span { display: block; color: #c9cad1; font-size: 15px; overflow-wrap: anywhere; }
+.places code { display: block; font-size: 16px; overflow-wrap: anywhere; }
+/* A plaster over a password */
+.places .hid { display: inline-block; padding: 1px 9px; border-radius: 99px; background: #ffcf33; color: #16171d; font-size: 14px; font-weight: 700; }
+#report .text { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; padding: 14px 0 26px; }
+#report h3 { margin: 0; font-size: 18px; }
+.question { margin-top: 14px; padding-top: 16px; border-top: 2px solid var(--line); }
+.question p, .todo p { max-width: 72ch; margin: 0 0 14px; }
+.question [role=status]:empty { display: none; }
+.question [role=status] { margin-top: 14px; font-weight: 600; }
+.names { font: 400 15px/1.7 "JetBrains Mono", monospace; overflow-wrap: anywhere; }
+#report .second { background: none; color: inherit; border: 2px solid var(--line); }
+.level { flex: none; min-width: 82px; padding: 3px 0; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--line); font-size: 14.5px; font-weight: 700; text-align: center; }
+.critical { background: #c42c19; color: #fff; box-shadow: none; }
+.high { background: #ffcf33; color: #16171d; box-shadow: none; }
+.todo { padding: 2px 0 6px; }
+.todo .code { margin: 0 0 14px; }
+.problems { margin: 0 0 20px; padding: 0; list-style: none; }
+.problems li { display: flex; align-items: baseline; gap: 14px; padding-block: 6px; }
+.after p { max-width: 72ch; }
+.know { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 34px 56px; }
+.know p { margin: 12px 0 0; }
+
 /* One entry */
 .text { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 32px 72px; align-items: start; }
 article > h2:not(:first-child) { margin-top: 34px; }
@@ -215,7 +270,8 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
 footer p { margin: 6px 0; }
 
 @media (max-width: 860px) {
-  .text, .lists { grid-template-columns: minmax(0, 1fr); }
+  .text, .lists, #report .text { grid-template-columns: minmax(0, 1fr); }
+  #report .text { gap: 20px; }
   /* The languages are one row to swipe, so the first errors are in sight. */
   .lists nav { position: static; display: flex; gap: 8px; margin-inline: calc(-1 * max(20px, 4vw)); padding: 8px max(20px, 4vw); overflow-x: auto; scrollbar-width: none; }
   .lists nav a { flex: none; min-height: 44px; padding: 0 14px; font-size: 16px; }
@@ -233,7 +289,19 @@ footer p { margin: 6px 0; }
   .choose label { flex-direction: column; gap: 8px; padding-block: 14px; font-size: 17px; }
   .people ul { gap: 14px; flex-direction: column; }
   .people img, .you { width: 56px; height: 56px; }
-  header nav { gap: 0 17px; font-size: 16px; }
+  header nav { gap: 0 20px; }
+  .far { display: none; }
+  #box { padding: 20px; border-radius: 24px; }
+  #box .buttons button { width: 100%; }
+  /* A phone often has a ZIP or a lock file, and rarely a folder. */
+  #box .buttons button:nth-child(2) { order: -1; background: #ffcf33; color: #16171d; box-shadow: none; }
+  #box .buttons button:nth-child(1) { background: none; color: #fff; box-shadow: inset 0 0 0 2px #4a4c59; }
+  .rows summary { flex-wrap: wrap; }
+  .rows summary strong { flex: 1 1 70%; }
+  .rows summary .level { order: 1; margin-left: 31px; }
+  .rows summary small { order: 2; margin-left: 0; }
+  .rows summary strong + small { margin-left: 31px; }
+  .rows summary .level ~ small { margin-left: 0; }
   header .wide { position: relative; column-gap: 18px; }
   .quick { position: static; flex-basis: 110px; }
   .quick .hits { inset: 82px 20px auto; width: auto; }

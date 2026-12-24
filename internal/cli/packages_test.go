@@ -169,26 +169,9 @@ func TestShorten(t *testing.T) {
 	}
 }
 
-func TestPackageFix(t *testing.T) {
-	r := packages.Result{
-		Package:  packages.Package{Name: "x", Version: "1.0.0", Files: []string{"package-lock.json", "b/yarn.lock", "c/bun.lock", "d/bun.lock", "e/bun.lock"}},
-		Problems: []packages.Problem{{ID: "GHSA-1"}},
-	}
-	for _, tt := range []struct {
-		updateTo, above string
-		noFix           int
-		want            string
-	}{
-		{"1.2.0", "", 0, "Update to 1.2.0 or newer:|npm update x|in b: delete the part of x in yarn.lock, then run: yarn install|in c: bun update x|and the same for 2 more lists"},
-		{"2.0.0", "", 1, "Update to 2.0.0 or newer. That is a big step, so read first what changed.|For 1 of the problems, no fixed version is known. Look at the links."},
-		{"", "", 1, "No fixed version is known. Look at the links, or use another package."},
-		{"1.2.0", "2.0.0", 1, "Versions up to 2.0.0 have a problem. If there is a newer one, update to it.|That is a big step, so read first what changed.|If there is none, look at the links, or use another package."},
-	} {
-		r.UpdateTo, r.Above, r.NoFix = tt.updateTo, tt.above, tt.noFix
-		if got := strings.Join(packageFix(r), "|"); got != tt.want {
-			t.Errorf("got  %s\nwant %s", got, tt.want)
-		}
-	}
+func TestPackagesJSONNewerThan(t *testing.T) {
+	r := packages.Result{Package: packages.Package{Name: "x", Version: "1.0.0", Files: []string{"yarn.lock"}},
+		Problems: []packages.Problem{{ID: "GHSA-1"}}, UpdateTo: "1.2.0", Above: "2.0.0", NoFix: 1}
 	var out bytes.Buffer
 	if err := printPackagesJSON(&out, []packages.Result{r}); err != nil || !strings.Contains(out.String(), `"newer_than": "2.0.0"`) || strings.Contains(out.String(), "update_to") {
 		t.Errorf("tools should get newer_than and not update_to: %v\n%s", err, out.String())

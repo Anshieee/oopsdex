@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"encoding/xml"
 	"fmt"
+	"html"
 	"io"
 	"os"
 	"path"
@@ -179,6 +181,12 @@ func TestFileVersion(t *testing.T) {
 			want = []string{"style.css", "page.js"}
 		case name == "page.js":
 			want = []string{"search.js", "search.json"}
+		case name == "check/report.js":
+			want = []string{"files.js", "worker.js"}
+		case name == "check/worker.js":
+			want = []string{"files.js", "run.js", "data.json", "program.wasm.gz"}
+		case name == "check/run.js":
+			want = []string{"files.js", "wasm_exec.js"}
 		}
 		for _, file := range want {
 			if !strings.Contains(string(data), file+"?v="+version+`"`) {
@@ -335,5 +343,56 @@ func TestMarkdown(t *testing.T) {
 			t.Errorf("%s:\n got %q\nwant %q", tt.name, got, tt.want)
 		}
 		checkTags(t, tt.name, got)
+	}
+}
+
+// TestCheckPolicy is strict on purpose. The page check/ gets the code of other people, and this
+// rule blocks requests to other websites. If you must change it, explain why in the pull request.
+func TestCheckPolicy(t *testing.T) {
+	_, files := buildSite(t)
+	page := html.UnescapeString(string(files["check/index.html"]))
+	policy := `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; ` +
+		`worker-src blob:; connect-src 'self' https://api.osv.dev https://packagist.org; ` +
+		`style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">`
+	before, _, ok := strings.Cut(page, policy)
+	if !ok {
+		t.Fatalf("the page doesn't have this rule:\n%s", policy)
+	}
+	for _, tag := range []string{"<script", "<link", "<img", "<body"} {
+		if strings.Contains(before, tag) {
+			t.Errorf("there is a %s before the rule, so it doesn't count for that", tag)
+		}
+	}
+	if strings.Contains(string(files["index.html"]), "Content-Security-Policy") {
+		t.Error("the rule is made for the page check/ and could break the others")
+	}
+}
+
+// TestCheckPage checks that the page knows every security check, and that the example works.
+func TestCheckPage(t *testing.T) {
+	s, files := buildSite(t)
+	page := string(files["check/index.html"])
+	var data struct{ Handbook, Example map[string]string }
+	if err := json.Unmarshal(files["check/data.json"], &data); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range s.Checks {
+		if !strings.Contains(page, `<template id="`+c.Path+`"`) {
+			t.Errorf("the page doesn't explain %s", c.Path)
+		}
+		if data.Handbook["handbook/"+c.Path+".md"] == "" {
+			t.Errorf("the program in the browser doesn't get %s", c.Path)
+		}
+	}
+	for name, text := range data.Example {
+		if strings.Contains(text, "{security/") {
+			t.Errorf("%s in the example asks for a check that doesn't exist:\n%s", name, text)
+		}
+	}
+	// The scripts of the page ask for each other by these names.
+	for _, name := range []string{"report.js", "worker.js", "run.js", "files.js", "data.json"} {
+		if len(files["check/"+name]) == 0 {
+			t.Errorf("check/%s is missing", name)
+		}
 	}
 }

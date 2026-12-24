@@ -13,7 +13,7 @@ outside addresses that it talks to.
 > 🚧 **Early stage.** `oopsdex explain`, `check`, `packages`, `watch` and `dashboard` work, and the
 > handbook is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
-**[Paste your error on our website](https://ultradevx.github.io/oopsdex/)**, without installing anything.
+**[Paste your error](https://ultradevx.github.io/oopsdex/)** or **[check your project](https://ultradevx.github.io/oopsdex/check/)** on our website, without installing anything. Your code stays on your device.
 **[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
 
 ## Install
@@ -156,6 +156,11 @@ Looked for passwords and keys in 9 other files too.
 
 There are checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, for problems
 like SQL injection, unescaped HTML and system commands built from input.
+
+**[Do the same in your browser](https://ultradevx.github.io/oopsdex/check/)**, without installing
+anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
+
+![The page shows an AWS key in the code, with the key hidden, the risk and the fix](docs/check.png)
 
 **Passwords and keys** are found in every language and in settings files: keys of AWS, Stripe,
 GitHub and AI services, private keys, and passwords in the code. Oopsdex never shows them,
@@ -397,6 +402,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
+- [x] [The same security check in the browser](https://ultradevx.github.io/oopsdex/check/), also on a phone
 
 **Later:** translations, hiding secrets when you share a log, and integrations with
 VS Code and GitHub Actions.

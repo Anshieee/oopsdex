@@ -24,6 +24,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `labs/` | Test apps that prove the handbook, and the evidence |
 | `bot/` | Oopsie, the bot of our Discord server |
 | `website/` | Turns the handbook into our website, with one page per entry |
+| `website/browser/` | The part of Oopsdex that the page `check/` runs in the browser |
 | `main.go` | Starts the program and builds the handbook into it |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
@@ -51,6 +52,8 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ outage    → project
            └→ update
 
+website/browser → check, packages, project, handbook
+
 project → logs
 ```
 
@@ -60,9 +63,9 @@ project → logs
    but not Go must be able to add a Django error.
 2. **Adding a framework means adding files.** If it needs a change in the
    program, the program is missing something general.
-3. **What Oopsdex reads stays on the user's computer.** `explain`, `check`
+3. **What Oopsdex reads stays on the user's computer.** This is also true for the website. `explain`, `check`
    and `watch` never use the network. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help. `packages` also says what it
-   sends before the result.
+   sends before the result. The page `check/` asks about packages only after a click.
    So Oopsdex never looks for updates by itself: only `oopsdex update` asks GitHub. The hint
    that a copy is old comes from the date of the program file.
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
@@ -117,6 +120,37 @@ Three rules keep it honest:
   list has problems.
 - **Use what the package manager reads.** A lock file has the exact versions, also of the
   packages that other packages need. `package.json` has only wishes like `^4.17.0`.
+
+## How the check on the website works
+
+The page [check/](https://ultradevx.github.io/oopsdex/check/) runs `internal/check` and
+`internal/packages` in the browser. Nothing is written twice, so a new security check is there
+a few minutes after the merge. It finds the same as in the terminal, if people open the main
+folder of a project: a browser can't see a `.git` or `.gitignore` in a folder above.
+
+- `website/browser/main.go` is a normal program that prints JSON. `website/check.go` compiles
+  it to WebAssembly, which browsers can run.
+- `static/check/files.js` shows it a folder, a ZIP or a file as a disk. Go asks for each file,
+  so JavaScript doesn't need to know which ones are read, and `node_modules` is never opened.
+- `static/check/worker.js` runs it beside the page, so the page doesn't freeze. After a click on
+  "Ask", it sends exactly the list of packages that the page has shown.
+- `static/check/report.js` shows the result. Text from a project is always text there, never
+  HTML.
+- `send_js.go` in `internal/packages` asks with the browser's `fetch`. With `net/http`, the
+  download would be twice as large.
+
+People give this page their code. So a rule in the page, `checkPolicy`, makes the browser block
+requests to other websites, except to OSV.dev and Packagist. `browser.test.js` tries to get out in
+nine ways, once with the rule and once without it. Three details matter there:
+
+- The worker must start from a `blob:` address. One from a normal file doesn't get the rule.
+- `TestCheckPolicy` compares the rule word for word, so nobody weakens it by accident.
+- The rule can't stop a script that opens another page or uses WebRTC. So look closely at every
+  change of the scripts in `static/check/`, and of `static/page.js`.
+
+The page only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
+Safari hides all files that start with a dot. That's why it warns about private packages, and can
+show all names before it sends them.
 
 ## How `oopsdex watch` works
 

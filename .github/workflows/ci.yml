@@ -39,3 +39,8 @@ jobs:
       - name: Check the Discord bot
         if: matrix.os == 'ubuntu-latest'
         run: go run ./bot > bot/handbook.json && node --test bot/bot.test.js
+      # The page check/ of the website runs Oopsdex in the browser. This also tries to send
+      # something from there to another website, which must fail.
+      - name: Check the website in Chrome
+        if: matrix.os == 'ubuntu-latest'
+        run: go run ./website && node --test website/check.test.js website/browser.test.js
