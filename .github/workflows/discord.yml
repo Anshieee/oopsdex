@@ -14,7 +14,7 @@ on:
       post:
         description: What to post
         type: choice
-        options: [test, task, reviewers]
+        options: [test, task]
 
 # It only reads. It starts after a merge, so code from a pull request that nobody
 # has looked at never runs here and can't see the secrets.
@@ -49,6 +49,4 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           POST: ${{ inputs.post }}
-          # Only to make the role for reviewers.
-          DISCORD_BOT_TOKEN: ${{ inputs.post == 'reviewers' && secrets.DISCORD_BOT_TOKEN || '' }}
         run: ./scripts/discord.sh "$POST"
