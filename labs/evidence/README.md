@@ -78,19 +78,27 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](security/go/sql-injection.md) | go/sql-injection | A Go variable is put directly into an SQL query |
 | ✓ [Evidence](security/go/tls-check-off.md) | go/tls-check-off | Go doesn't check who it is talking to |
 | ✓ [Evidence](security/go/unescaped-output.md) | go/unescaped-output | Go prints a variable as HTML without escaping it (XSS) |
+| ✓ [Evidence](security/js/node/address-from-request.md) | js/node/address-from-request | A visitor may choose which address Node.js opens (SSRF) |
+| ✓ [Evidence](security/js/node/database-filter-from-request.md) | js/node/database-filter-from-request | A visitor may be able to change a MongoDB filter (NoSQL injection) |
 | ✓ [Evidence](security/js/node/eval.md) | js/node/eval | Text is run as JavaScript code |
+| ✓ [Evidence](security/js/node/file-path-from-request.md) | js/node/file-path-from-request | A visitor may be able to choose which file Node.js opens |
+| ✓ [Evidence](security/js/node/login-token-not-checked.md) | js/node/login-token-not-checked | Node.js reads a login token without checking its signature |
 | ✓ [Evidence](security/js/node/shell-command.md) | js/node/shell-command | A JavaScript variable is put into a system command |
 | ✓ [Evidence](security/js/node/sql-injection.md) | js/node/sql-injection | A JavaScript variable is put directly into an SQL query |
 | ✓ [Evidence](security/js/node/tls-check-off.md) | js/node/tls-check-off | Node.js doesn't check who it is talking to |
+| ✓ [Evidence](security/js/predictable-token.md) | js/predictable-token | JavaScript makes a password or token with Math.random |
 | ✓ [Evidence](security/js/react/unescaped-html.md) | js/react/unescaped-html | A React component prints HTML without escaping it (XSS) |
 | ✓ [Evidence](security/php/laravel/debug-mode-on.md) | php/laravel/debug-mode-on | Laravel's debug mode is switched on in the code |
 | ✓ [Evidence](security/php/laravel/mass-assignment.md) | php/laravel/mass-assignment | Visitors may be able to set every field of a model |
 | ✓ [Evidence](security/php/laravel/unescaped-output.md) | php/laravel/unescaped-output | A Blade page prints a variable without escaping it (XSS) |
+| ✓ [Evidence](security/php/redirect-from-request.md) | php/redirect-from-request | PHP sends people to an address from the request |
 | ✓ [Evidence](security/php/shell-command.md) | php/shell-command | A PHP variable is put into a system command |
 | ✓ [Evidence](security/php/sql-injection.md) | php/sql-injection | A variable is put directly into an SQL query |
 | ✓ [Evidence](security/php/unescaped-output.md) | php/unescaped-output | A PHP page prints a visitor's input without escaping it (XSS) |
+| ✓ [Evidence](security/php/upload-keeps-name.md) | php/upload-keeps-name | PHP saves an uploaded file under the name from the visitor |
 | ✓ [Evidence](security/python/django/csrf-exempt.md) | python/django/csrf-exempt | A Django view accepts forms sent from other websites |
 | ✓ [Evidence](security/python/django/debug-mode-on.md) | python/django/debug-mode-on | Django's debug mode is switched on in the code |
+| ✓ [Evidence](security/python/eval.md) | python/eval | Text is run as Python code |
 | ✓ [Evidence](security/python/flask-debug-mode-on.md) | python/flask-debug-mode-on | Flask's debug mode is switched on in the code |
 | ✓ [Evidence](security/python/shell-command.md) | python/shell-command | A Python variable is put into a system command |
 | ✓ [Evidence](security/python/sql-injection.md) | python/sql-injection | A Python variable is put directly into an SQL query |

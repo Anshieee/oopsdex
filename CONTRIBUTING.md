@@ -107,6 +107,9 @@ quoting rules as errors.
 `go run . check <folder>`. A check that reports a lot of good code does more harm
 than good, because people stop reading the results.
 
+**Looking for an idea?** `go test -v -run TestMistakes ./internal/check` shows typical
+mistakes that no check finds yet.
+
 ### Passwords and keys
 
 Checks for passwords and keys go into `handbook/security/secrets/`. They work like the others,

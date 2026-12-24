@@ -75,6 +75,9 @@ through the program. So every check proves two things in the tests: it finds its
 `unsafe` code and leaves its `safe` code alone. New checks are also tried on real
 projects, because false alarms make people stop reading.
 
+`mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
+find, and fails if one is no longer found.
+
 The checks in `handbook/security/secrets/` look for passwords and keys, and differ a little:
 
 - They read every text file, also comments.
