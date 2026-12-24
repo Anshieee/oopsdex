@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/ultradevx/oopsdex/internal/cli"
+	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/update"
 )
 
@@ -21,12 +22,13 @@ var version = ""
 
 func main() {
 	app := cli.App{
-		Handbook: handbookFiles,
-		Program:  update.This(version),
-		Releases: update.Releases,
-		Stdin:    os.Stdin,
-		Stdout:   os.Stdout,
-		Stderr:   os.Stderr,
+		Handbook:   handbookFiles,
+		Program:    update.This(version),
+		Releases:   update.Releases,
+		Advisories: packages.Public,
+		Stdin:      os.Stdin,
+		Stdout:     os.Stdout,
+		Stderr:     os.Stderr,
 	}
 	os.Exit(app.Run(os.Args[1:]))
 }

@@ -17,6 +17,8 @@ func TestComplete(t *testing.T) {
 		{"--", "--help --version"},
 		{"__", ""},
 		{"check --", "--help --json"},
+		{"pack", "packages"},
+		{"packages --", "--help --json"},
 		{"dashboard --a", "--app"},
 		{"show missing-a", "missing-app-key"},
 		{"show php/laravel/missing-a", "php/laravel/missing-app-key"},

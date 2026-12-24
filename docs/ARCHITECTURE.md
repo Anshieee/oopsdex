@@ -8,7 +8,8 @@ Every feature works the same way:
 read something  →  check it against the handbook  →  report what was found
 ```
 
-`oopsdex explain` reads logs. `oopsdex check` and `oopsdex watch` read code.
+`oopsdex explain` reads logs. `oopsdex check` and `oopsdex watch` read code. `oopsdex
+packages` is the exception: it reads lists of packages, and checks them against public lists.
 `oopsdex dashboard` does the first two for a whole project.
 
 ## Folders
@@ -30,6 +31,7 @@ read something  →  check it against the handbook  →  report what was found
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
+| `internal/packages/` | Finds the packages of a project that have known security problems |
 | `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
@@ -45,6 +47,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ explain   → handbook, logs, project
            ├→ check     → handbook, logs, project
            ├→ watch     → handbook, project
+           ├→ packages  → project
            ├→ outage    → project
            └→ update
 
@@ -58,7 +61,8 @@ project → logs
 2. **Adding a framework means adding files.** If it needs a change in the
    program, the program is missing something general.
 3. **What Oopsdex reads stays on the user's computer.** `explain`, `check`
-   and `watch` never use the network. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help.
+   and `watch` never use the network. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help. `packages` also says what it
+   sends before the result.
    So Oopsdex never looks for updates by itself: only `oopsdex update` asks GitHub. The hint
    that a copy is old comes from the date of the program file.
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
@@ -85,6 +89,34 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
   computer, so a password in them is fine. Its test asks Git about the same files.
 - A secret never leaves `internal/check`. `hideSecrets` cleans each line before it goes into
   the report, so the terminal, the dashboard and `--json` can't show one by mistake.
+
+## How `oopsdex packages` works
+
+Thousands of people keep public lists of security problems in packages. We use those and
+don't copy them into the handbook, because they change every hour.
+
+- `packages.go` finds the lists of a project, like `package-lock.json`. Its table `formats`
+  has every kind. To support a new one, add a line there and a function in `formats.go`.
+- `settings.go` decides which packages are private. Many lists don't say it, so it reads the
+  settings of the package manager, like `.npmrc`, also in the home folder.
+- `osv.go` asks OSV.dev, and `packagist.go` asks Packagist about PHP packages. Both have some
+  problems under different names, and `merge` makes one out of them. Then it asks about the
+  version that it wants to suggest, because that can have problems of its own.
+- `version.go` compares versions, to pick the update. For npm, Python, Go and Rust, OSV.dev
+  itself decides which versions have a problem. For Packagist we do, because it answers with
+  ranges like `>=7.4.0,<7.4.27`.
+
+Three rules keep it honest:
+
+- **Send as little as possible.** Only names and versions. The name of a private package can
+  be a secret, so it stays here if the list or the settings say where the package comes from.
+  `TestSent` compares every byte that is sent, and `TestPrivateNames` has the ways to use a
+  private registry.
+- **Not checked is never fine.** Without internet or without anything to check, the exit code
+  is 2. A list that can't be read is always named, and the exit code is 2, or 1 if another
+  list has problems.
+- **Use what the package manager reads.** A lock file has the exact versions, also of the
+  packages that other packages need. `package.json` has only wishes like `^4.17.0`.
 
 ## How `oopsdex watch` works
 

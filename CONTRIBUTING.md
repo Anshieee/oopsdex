@@ -151,6 +151,17 @@ links: https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview
 Use `*` only if the company controls every name behind it, or add `shared: yes`. Otherwise a
 stranger's address would be shown as known. Try it with `go run . watch <folder>`.
 
+## Adding a list of packages
+
+`oopsdex packages` reads files like `composer.lock`. Yours is missing, for example the one of
+Ruby, C#, Java or Dart? This needs some Go. Look at `readComposer` in
+[`internal/packages/formats.go`](internal/packages/formats.go), and add a function like it, a
+line in the table `formats` and an example in `formats_test.go`. Two things matter:
+
+- Leave out packages that aren't from the public place (`elsewhere`), so that private names
+  are never sent. If the list doesn't say it, read the settings, see `settings.go`.
+- Give an error if the file isn't readable, so that it doesn't look like one without problems.
+
 ## Setup for working on the code
 
 1. Install [Go](https://go.dev/dl/) 1.24+ and [Git](https://git-scm.com/).

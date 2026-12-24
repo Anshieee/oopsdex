@@ -22,6 +22,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/outage"
+	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/project"
 	"github.com/ultradevx/oopsdex/internal/update"
 	"github.com/ultradevx/oopsdex/internal/watch"
@@ -44,13 +45,18 @@ Usage:
   oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
                                    fish or powershell. The README says how
 
+Packages with known security problems (needs internet):
+  oopsdex packages [folder]        ask OSV.dev about the packages your project installs,
+                                   and Packagist about the PHP ones. It sends their
+                                   names and versions, and nothing else
+
 Outage check (needs internet):
   oopsdex status                   check every service Oopsdex knows
   oopsdex scan [folder]            check the services a project uses
   oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
-  --json                           print the result of explain, check or watch as JSON
+  --json                           print the result of explain, check, watch or packages as JSON
   --version, --help
 
 Exit codes:
@@ -58,6 +64,7 @@ Exit codes:
   check     0 = nothing found, 1 = possible problems found
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
+  packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
   all       2 = something went wrong
@@ -66,19 +73,20 @@ Exit codes:
 const (
 	exitOK      = 0
 	exitNothing = 1 // explain found no known error
-	exitProblem = 1 // check or watch found something to look at, scan a service that is down, or update a newer version
+	exitProblem = 1 // check, watch or packages found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
 
 // App is the whole program. What it needs from outside is a field, so tests can
 // run it without a terminal.
 type App struct {
-	Handbook fs.FS          // contains the handbook/ folder
-	Program  update.Program // this copy of Oopsdex
-	Releases string         // the address that leads to the newest release
-	Stdin    io.Reader
-	Stdout   io.Writer
-	Stderr   io.Writer
+	Handbook   fs.FS            // contains the handbook/ folder
+	Program    update.Program   // this copy of Oopsdex
+	Releases   string           // the address that leads to the newest release
+	Advisories packages.Sources // who knows the security problems of packages
+	Stdin      io.Reader
+	Stdout     io.Writer
+	Stderr     io.Writer
 }
 
 // Run runs one command and returns the exit code.
@@ -118,6 +126,13 @@ func (a App) Run(args []string) int {
 
 	case "update":
 		code, err := runUpdate(args, a.Program, a.Releases, stdout)
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
+	case "packages":
+		code, err := runPackages(args, a.Advisories, stdout, stderr)
 		if err != nil {
 			return fail(err)
 		}
@@ -354,6 +369,64 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	}
 	printCheck(stdout, report, frameworks)
 	return code, nil
+}
+
+// runPackages looks for known security problems in the packages that a project installs.
+func runPackages(args []string, advisories packages.Sources, stdout, stderr io.Writer) (int, error) {
+	folder, asJSON, err := folderAndJSON("packages", args)
+	if err != nil {
+		return 0, err
+	}
+	list, err := packages.Read(folder)
+	if err != nil {
+		return 0, err
+	}
+	about := stdout
+	if asJSON {
+		about = stderr // JSON stays clean
+	}
+	if len(list.Files) > 0 {
+		printPackageList(about, list)
+	}
+	unread := func() error { return fmt.Errorf("couldn't read %s", someFiles(list.Unread)) }
+	// Not "nothing found": in CI, a wrong folder must not look like success.
+	switch {
+	case len(list.Packages) > 0:
+	case len(list.Unread) > 0:
+		return 0, fmt.Errorf("%w. Nothing was checked", unread())
+	case len(list.Files) == 0:
+		where := "this folder"
+		if folder != "." {
+			where = folder
+		}
+		return 0, fmt.Errorf("found no list of packages in %s, so nothing was checked. Oopsdex reads %s. "+
+			"If yours is missing, install the packages first: that writes it", where, packages.Formats)
+	case list.Unclear > 0:
+		return 0, errors.New(`nothing was checked, because the lists have no exact versions, like flask==3.1.0. "pip freeze" shows them`)
+	default:
+		return 0, errors.New("nothing was checked, because there is no public package in the lists")
+	}
+	results, err := packages.Ask(advisories, list.Packages)
+	if err != nil {
+		return 0, err
+	}
+	if asJSON {
+		err = printPackagesJSON(stdout, results)
+	} else {
+		printPackages(stdout, list, results)
+	}
+	switch {
+	case err != nil:
+		return 0, err
+	case len(results) > 0:
+		if len(list.Unread) > 0 {
+			fmt.Fprintf(stderr, "Error: %v. It wasn't checked\n", unread())
+		}
+		return exitProblem, nil
+	case len(list.Unread) > 0: // a problem could be in there
+		return 0, fmt.Errorf("%w. It wasn't checked", unread())
+	}
+	return exitOK, nil
 }
 
 func runWatch(args []string, services []handbook.Service, stdin io.Reader, stdout, stderr io.Writer) (int, error) {

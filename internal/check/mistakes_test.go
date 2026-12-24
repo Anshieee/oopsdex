@@ -10,7 +10,8 @@ import (
 )
 
 // mistake is typical unsafe code. We wrote the list before most of the checks, so it shows
-// honestly what "oopsdex check" finds and what it still misses.
+// honestly what "oopsdex check" finds and what it still misses. One more was on the list, a
+// package with a known problem. "oopsdex packages" finds that.
 type mistake struct {
 	name string
 	file string
@@ -68,7 +69,6 @@ var mistakes = []mistake{
 	// Settings and packages
 	{"debug mode on a public website", ".env.production", `APP_DEBUG=true`, ""},
 	{"certificate not checked (Python)", "a.py", `requests.get(url, verify=False)`, ""},
-	{"package with a known hole", "package-lock.json", `"node_modules/lodash": { "version": "4.17.15" }`, ""},
 }
 
 // TestMistakes checks that everything we find today is still found tomorrow. See the list of
