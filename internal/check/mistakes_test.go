@@ -32,7 +32,7 @@ var mistakes = []mistake{
 	// HTML from a visitor
 	{"HTML in Blade", "a.blade.php", `<p>{!! $post->body !!}</p>`, "security/php/laravel/unescaped-output"},
 	{"HTML in React", "a.jsx", `<div dangerouslySetInnerHTML={{ __html: post.body }} />`, "security/js/react/unescaped-html"},
-	{"HTML in Vue", "a.vue", `<div v-html="post.body"></div>`, ""},
+	{"HTML in Vue", "a.vue", `<div v-html="post.body"></div>`, "security/js/vue/unescaped-html"},
 	{"HTML with innerHTML", "a.js", "list.innerHTML = `<li>${name}</li>`;", ""},
 
 	// Secrets in the code
