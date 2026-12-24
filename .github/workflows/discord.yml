@@ -18,6 +18,7 @@ on:
 # It only reads. It starts after a merge, so code from a pull request that nobody
 # has looked at never runs here and can't see the secrets.
 permissions:
+  actions: read # to see when the website is ready
   contents: read
   issues: read
   pull-requests: read

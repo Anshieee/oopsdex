@@ -66,11 +66,32 @@ What is new, and the download for Windows, macOS and Linux: $url/releases/tag/$1
 }
 
 merged() {
-  local commit
-  for commit in $(git rev-list --reverse "$1..$2"); do
-    thank "$commit"
-    new_entries "$commit"
+  local commit commits
+  commits=$(git rev-list --reverse "$1..$2")
+  for commit in $commits; do thank "$commit"; done
+  if [ -z "$(git log --format= --name-only --diff-filter=A "$1..$2" -- handbook)" ]; then return; fi
+  if ! wait_for_website "$2"; then
+    echo "::warning::The website isn't ready, so the news links to the files on GitHub."
+    site=''
+  fi
+  for commit in $commits; do new_entries "$commit"; done
+}
+
+# wait_for_website waits until the website with this commit, or a newer one, is published.
+# It asks GitHub and not the page: GitHub Pages remembers a "not found" for some time, so
+# asking for the page too early would make it worse.
+wait_for_website() {
+  local published status
+  for _ in $(seq "${WAIT_TRIES:-60}"); do
+    published=$(gh api "repos/$repo/actions/workflows/website.yml/runs?branch=main&status=success&per_page=1" \
+      --jq '.workflow_runs[0].head_sha // empty') || published=''
+    if [ -n "$published" ]; then
+      status=$(gh api "repos/$repo/compare/$1...$published" --jq .status) || status=''
+      if [ "$status" = identical ] || [ "$status" = ahead ]; then return; fi
+    fi
+    sleep "${WAIT_SECONDS:-10}"
   done
+  return 1
 }
 
 # thank thanks the author of the pull request that brought a commit.
@@ -111,12 +132,13 @@ list_entries() {
   while IFS= read -r file; do
     title=$(git show "$commit:$file" | sed -n "s/^title: *//p" | head -1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")
     link=${file#handbook/}
-    link=$site/${link%.md}/ # the website shows it a few minutes after the merge
+    link=$site/${link%.md}/
     case $file in
       handbook/security/*) kind='' ;; # the headline says it
-      handbook/services/*) kind='**Service:** ' link=$url/blob/main/$file ;;
+      handbook/services/*) kind='**Service:** ' link='' ;; # has no page on the website
       *) kind='**Error:** ' ;;
     esac
+    if [ -z "$site" ] || [ -z "$link" ]; then link=$url/blob/main/$file; fi
     count=$((count + 1))
     if [ "$count" -le 8 ]; then list+="
 • $kind[$(plain "$title")]($link)"; fi
