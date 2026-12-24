@@ -1,0 +1,39 @@
+name: Ask for a review
+
+# Tells the reviewers in our Discord server about a new pull request.
+#
+# pull_request_target may use our secrets, also for pull requests from other people. So this
+# must never run code from the pull request: the checkout takes our own main, and the script
+# only reads the title and the name of the author.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+  workflow_dispatch: # to try it
+    inputs:
+      number:
+        description: Number of a pull request, like 314
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  post:
+    # Not in forks, not for drafts, and not for the owner, who is a reviewer already.
+    if: >-
+      github.repository == 'ultradevx/oopsdex' && (github.event_name == 'workflow_dispatch'
+      || !github.event.pull_request.draft
+      && github.event.pull_request.user.login != github.repository_owner)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_GITHUB: ${{ secrets.DISCORD_GITHUB }}
+      DISCORD_REVIEWERS: ${{ vars.DISCORD_REVIEWERS }}
+      NUMBER: ${{ inputs.number || github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: ./scripts/discord.sh review "$NUMBER"

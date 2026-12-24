@@ -1,9 +1,9 @@
 name: Discord
 
 # Posts news in our Discord server: a thank-you for merged pull requests, new
-# handbook entries, and one beginner task every Monday. New tasks are announced by
-# new-tasks.yml, and releases by release.yml, because a release made by a workflow doesn't
-# start another one.
+# handbook entries, and one beginner task every Monday. Others have their own
+# file: new tasks (new-tasks.yml), new pull requests (review.yml) and releases (release.yml,
+# because a release made by a workflow doesn't start another one).
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ on:
       post:
         description: What to post
         type: choice
-        options: [test, task]
+        options: [test, task, reviewers]
 
 # It only reads. It starts after a merge, so code from a pull request that nobody
 # has looked at never runs here and can't see the secrets.
@@ -34,6 +34,7 @@ jobs:
       DISCORD_ERRORS: ${{ secrets.DISCORD_ERRORS }}
       DISCORD_SECURITY: ${{ secrets.DISCORD_SECURITY }}
       DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
+      DISCORD_GITHUB: ${{ secrets.DISCORD_GITHUB }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,4 +49,6 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           POST: ${{ inputs.post }}
+          # Only to make the role for reviewers.
+          DISCORD_BOT_TOKEN: ${{ inputs.post == 'reviewers' && secrets.DISCORD_BOT_TOKEN || '' }}
         run: ./scripts/discord.sh "$POST"

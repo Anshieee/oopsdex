@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Posts news in our Discord server. Used by discord.yml, new-tasks.yml and release.yml in
-# .github/workflows.
+# Posts news in our Discord server. Used by discord.yml, new-tasks.yml, review.yml and
+# release.yml in .github/workflows.
 #
 #   scripts/discord.sh release v0.3.0         a new release, in #announcements
 #   scripts/discord.sh merged <from> <to>     what these commits brought: a thank-you in
@@ -9,11 +9,16 @@
 #   scripts/discord.sh task                   an open beginner task, in #general
 #   scripts/discord.sh tasks <run>            the beginner tasks that are new since the last
 #                                             run of new-tasks.yml, in #general
+#   scripts/discord.sh review <number>        a new pull request, in #github-updates. It
+#                                             mentions the role in DISCORD_REVIEWERS
+#   scripts/discord.sh reviewers              makes the role "Reviewers", gives it to the owner
+#                                             of the server and prints its number. Needs
+#                                             DISCORD_BOT_TOKEN. It's fine to run it again
 #   scripts/discord.sh test                   a short message in each channel
 #
 # Each channel has a webhook. Its address is a secret, because everybody who knows it
-# can post there: DISCORD_ANNOUNCEMENTS, DISCORD_GENERAL, DISCORD_ERRORS and
-# DISCORD_SECURITY. Without one, nothing is posted there. DRY_RUN=1 prints the messages
+# can post there: DISCORD_ANNOUNCEMENTS, DISCORD_GENERAL, DISCORD_ERRORS,
+# DISCORD_SECURITY and DISCORD_GITHUB. Without one, nothing is posted there. DRY_RUN=1 prints the messages
 # instead.
 set -euo pipefail
 
@@ -23,19 +28,22 @@ site=https://${repo%/*}.github.io/${repo#*/}
 all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
 # In each channel, Oopsie has another job, with its own name and picture (docs/oopsie).
-# Oopsie Builder is in #github-updates, where GitHub itself posts.
-declare -A jobs=([ANNOUNCEMENTS]=News [GENERAL]=Buddy [ERRORS]=Fixer [SECURITY]=Cyber)
+# Oopsie Builder is in #github-updates, where GitHub itself posts too.
+declare -A jobs=([ANNOUNCEMENTS]=News [GENERAL]=Buddy [ERRORS]=Fixer [SECURITY]=Cyber [GITHUB]=Builder)
 
-# post <channel> <text> [everyone] posts as the Oopsie of that channel.
+# post <channel> <text> [everyone | number of a role] posts as the Oopsie of that channel.
 # Names and titles come from other people, so they can't mention anybody
-# (allowed_mentions). Only use "everyone" for text that is all ours.
+# (allowed_mentions). Only use "everyone" for text that is all ours. With a role, only that
+# one can be mentioned.
 # Flag 4 hides the link previews.
 post() {
   local secret=DISCORD_$1 job=${jobs[$1]} body
   local webhook=${!secret:-}
   body=$(jq -n --arg text "$2" --arg mention "${3:-}" \
     --arg avatar "https://raw.githubusercontent.com/$repo/main/docs/oopsie/${job,,}.png" --arg name "Oopsie $job" '{
-    username: $name, avatar_url: $avatar, content: $text[:2000], flags: 4, allowed_mentions: {parse: [$mention | select(. != "")]}
+    username: $name, avatar_url: $avatar, content: $text[:2000], flags: 4, 
+    allowed_mentions: (if $mention | test("^[0-9]+$") then {parse: [], roles: [$mention]}
+      else {parse: [$mention | select(. != "")]} end)
   }')
   if [ -n "${DRY_RUN:-}" ]; then
     echo "$1 $body"
@@ -220,9 +228,61 @@ list_tasks() {
     done
 }
 
+# review asks the reviewers to look at a pull request.
+review() {
+  local pull title author text role=${DISCORD_REVIEWERS:-}
+  pull=$(gh api "repos/$repo/pulls/$1")
+  title=$(plain "$(jq -r '.title[:200]' <<<"$pull")")
+  author=$(plain "$(jq -r .user.login <<<"$pull")")
+  text="**New pull request** 👀 [$title]($url/pull/$1) by $author"
+  if jq -e '.author_association | IN("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR")' <<<"$pull" >/dev/null; then
+    text+="
+
+It's their first one here! The tests only start when you press **Approve workflows to run** on that page."
+  fi
+  if [[ $role =~ ^[0-9]+$ ]]; then
+    text="<@&$role> $text"
+  else
+    role=''
+    echo "::notice::The variable DISCORD_REVIEWERS isn't the number of a role, so nobody is mentioned."
+  fi
+  post GITHUB "$text" "$role"
+}
+
+# discord <method> <path> [json] asks Discord as our bot. The token goes through a file
+# descriptor, so it isn't in the list of running programs.
+discord() {
+  curl --silent --show-error --fail --retry 3 --max-time 20 --request "$1" \
+    --header @<(printf 'Authorization: Bot %s' "$(tr -d '[:space:]' <<<"$DISCORD_BOT_TOKEN")") \
+    --header 'Content-Type: application/json' ${3:+--data-binary "$3"} "https://discord.com/api/v10$2"
+}
+
+reviewers() {
+  local servers server owner role
+  if [ -z "${DISCORD_BOT_TOKEN:-}" ]; then
+    echo "::error::The secret DISCORD_BOT_TOKEN is not set."
+    return 1
+  fi
+  servers=$(discord GET /users/@me/guilds)
+  if [ "$(jq length <<<"$servers")" -ne 1 ]; then
+    echo "::error::The bot must be in exactly one server."
+    return 1
+  fi
+  server=$(jq -r '.[0].id' <<<"$servers")
+  owner=$(discord GET "/guilds/$server" | jq -r .owner_id)
+  role=$(discord GET "/guilds/$server/roles" | jq -r '[.[] | select(.name == "Reviewers")][0].id // empty')
+  if [ -z "$role" ]; then
+    # No permissions: the role is only there to be mentioned.
+    role=$(discord POST "/guilds/$server/roles" '{"name": "Reviewers", "permissions": "0", "color": 15844367}' | jq -r .id)
+    echo "Made the role."
+  fi
+  discord PUT "/guilds/$server/members/$owner/roles/$role" >/dev/null
+  echo "::notice::The owner has the role Reviewers. Save its number as the variable DISCORD_REVIEWERS: $role"
+}
+
 test_channels() {
   local channel failed=0
-  for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY; do
+  for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY GITHUB; do
     post "$channel" "Hi, I'm Oopsie ${jobs[$channel]}! 👋 This is a test. From now on, I post news from GitHub here." || failed=1
   done
   return "$failed"
@@ -233,6 +293,8 @@ case ${1:-} in
   merged) merged "$2" "$3" ;;
   task) task ;;
   tasks) tasks "$2" ;;
+  review) review "$2" ;;
+  reviewers) reviewers ;;
   test) test_channels ;;
   *) sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//' && exit 1 ;;
 esac
