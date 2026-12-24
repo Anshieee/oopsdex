@@ -70,8 +70,9 @@ const HOME = new URL(".", import.meta.url);
 const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(`${entry.id}/`, HOME).href },
   node("strong", {}, entry.title), " ", node("small", {}, entry.labels), node("code", {}, entry.found[0]))));
 
-// lookUp searches a text. It returns what to say, the entries, and the only entry if it is a
-// sure one. While somebody types, it doesn't complain about half a message.
+// lookUp searches a text. It returns what to say, the entries, the only entry if it is a
+// sure one, and the mood of Oopsie. While somebody types, it doesn't complain about half a
+// message.
 async function lookUp(text, typing) {
   let search;
   try {
@@ -80,15 +81,16 @@ async function lookUp(text, typing) {
     return { words: typing ? [] : ["The errors couldn't be loaded. Check your connection and try again."], entries: [] };
   }
   const known = search.explain(text).findings.map(({ entry }) => entry);
-  if (known.length === 1) return { words: ["Found it:"], entries: known, sure: known[0] };
-  if (known.length) return { words: [`Found ${known.length} errors. Start with the first one:`], entries: known };
+  if (known.length === 1) return { words: ["Found it:"], entries: known, sure: known[0], mood: "found" };
+  if (known.length) return { words: [`Found ${known.length} errors. Start with the first one:`], entries: known, mood: "found" };
   const similar = search.similar(text);
-  if (similar.length) return { words: [similar.length === 1 ? "This looks similar:" : "These look similar:"], entries: similar };
+  if (similar.length) return { words: [similar.length === 1 ? "This looks similar:" : "These look similar:"], entries: similar, mood: "similar" };
   if (typing) return { words: [], entries: [] };
   return {
     words: ["Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please ",
       node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."],
     entries: [],
+    mood: "unknown",
   };
 }
 
@@ -247,15 +249,25 @@ if (form) {
   const result = document.getElementById("result");
   const [headline, list] = result.children;
 
-  const show = (words, entries = []) => {
+  // Oopsie looks at the mouse, at the text while somebody types, and at the result.
+  const face = document.querySelector(".face");
+  const look = (x, y) => {
+    face.style.setProperty("--x", x);
+    face.style.setProperty("--y", y);
+  };
+  const eyes = { found: [0, 0.62], similar: [0.6, 0.5], unknown: [0, 0.2] };
+
+  const show = (words, entries = [], mood = "") => {
+    if (mood && mood !== face.dataset.mood) look(...eyes[mood]);
+    face.dataset.mood = mood;
     headline.replaceChildren(...words);
     list.replaceChildren(...results(entries));
     result.hidden = words.length === 0;
   };
 
   const search = async (typing) => {
-    const { words, entries, sure } = await lookUp(text.value, typing);
-    show(words, entries);
+    const { words, entries, sure, mood } = await lookUp(text.value, typing);
+    show(words, entries, mood);
     return sure;
   };
 
@@ -264,8 +276,8 @@ if (form) {
   let opened = 0;
   const openFile = async (file, note = "") => {
     const mine = ++opened;
-    const say = (words, entries) => {
-      if (mine === opened) show(words, entries); // or somebody went on with something else
+    const say = (words, entries, mood) => {
+      if (mine === opened) show(words, entries, mood); // or somebody went on with something else
     };
     clearTimeout(wait);
     const name = file.name;
@@ -285,12 +297,12 @@ if (form) {
     if (log.cut) note += `Only the last ${MAX_FILE >> 20} MB of this file were read. `;
     const known = search.explain(log.text).findings.map(({ entry }) => entry);
     const similar = known.length ? [] : search.similar(log.text);
-    if (known.length === 1) say([`${note}Found it in ${name}:`], known);
-    else if (known.length) say([`${note}Found ${known.length} errors in ${name}. Start with the first one:`], known);
-    else if (similar.length) say([`${note}Found no known error in ${name}, but ${similar.length === 1 ? "this looks" : "these look"} similar:`], similar);
+    if (known.length === 1) say([`${note}Found it in ${name}:`], known, "found");
+    else if (known.length) say([`${note}Found ${known.length} errors in ${name}. Start with the first one:`], known, "found");
+    else if (similar.length) say([`${note}Found no known error in ${name}, but ${similar.length === 1 ? "this looks" : "these look"} similar:`], similar, "similar");
     else {
       say([`${note}Found no known error in ${name}. If it has one and you solve it, please `,
-        node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."]);
+        node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."], [], "unknown");
     }
     if (mine === opened) list.querySelector("a")?.focus();
   };
@@ -345,16 +357,11 @@ if (form) {
     else list.querySelector("a")?.focus();
   });
 
-  // Oopsie looks at the mouse, and at the text while somebody types.
-  const face = document.querySelector(".face");
-  const look = (x, y) => {
-    face.style.setProperty("--x", Math.max(-1, Math.min(1, x)));
-    face.style.setProperty("--y", Math.max(-1, Math.min(0.25, y)));
-  };
+  const limit = (value, least, most) => Math.max(least, Math.min(most, value));
   addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
     const box = face.getBoundingClientRect();
-    look((event.clientX - box.left - box.width / 2) / 420, (event.clientY - box.bottom) / 260);
+    look(limit((event.clientX - box.left - box.width / 2) / 420, -1, 1), limit((event.clientY - box.bottom) / 260, -1, 0.25));
   });
   text.addEventListener("input", () => {
     const line = text.value.slice(0, text.selectionStart).split("\n").pop();

@@ -9,7 +9,9 @@
 <g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
 <g class="eye"><circle cx="162" cy="258" r="44" fill="#16171d"/><circle cx="177" cy="242" r="14" fill="#fff"/></g>
 <g class="eye small"><circle cx="336" cy="282" r="31" fill="#16171d"/><circle cx="346" cy="271" r="10" fill="#fff"/></g>
-<g fill="#16171d"><rect x="68" y="134" width="188" height="54" transform="rotate(5 162 232)"/><rect x="268" y="192" width="136" height="42" transform="rotate(-7 336 264)"/></g>
+<!-- The eyelids move with the result, but never over the red frame. -->
+<clipPath id="inside"><rect x="48" y="84" width="416" height="400" rx="92"/></clipPath>
+<g fill="#16171d" clip-path="url(#inside)"><g class="lid"><rect x="68" y="134" width="188" height="54" transform="rotate(5 162 232)"/></g><g class="lid small"><rect x="268" y="192" width="136" height="42" transform="rotate(-7 336 264)"/></g></g>
 <path d="M349 84L392 84 384 114 424 134 388 188 394 148 342 128z" fill="#ffcf33" stroke="#ffcf33" stroke-width="6" stroke-linejoin="round"/>
 </svg>
 <!-- method="dialog" never sends the text anywhere, even when page.js doesn't load. -->

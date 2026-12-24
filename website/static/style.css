@@ -57,7 +57,15 @@ header nav [aria-current] { color: #ffcf33; }
 .face { display: block; width: min(80%, 476px); margin: clamp(18px, 2.4vw, 34px) auto -2px; }
 .eye { transform: translate(calc(var(--x, 0) * 26px), calc(var(--y, 0) * 26px)); transition: transform .18s ease-out; }
 .eye.small { transform: translate(calc(var(--x, 0) * 19px), calc(var(--y, 0) * 17px)); }
-@media (prefers-reduced-motion: reduce) { .eye { transform: none !important; } }
+/* Oopsie's mood: wide eyes for a known error, one raised eyelid for a similar one, a worried look for an unknown one */
+.lid { transform-box: fill-box; transform-origin: center; transition: transform .35s cubic-bezier(.34, 1.5, .64, 1); }
+[data-mood=found] .lid { transform: translate(0, -60px); }
+[data-mood=found] .lid.small { transform: translate(4px, -50px); }
+[data-mood=similar] .lid { transform: translate(0, -34px); }
+[data-mood=similar] .lid.small { transform: translate(0, 8px); }
+[data-mood=unknown] .lid { transform: translate(-24px, 12px) rotate(-17deg); }
+[data-mood=unknown] .lid.small { transform: translate(19px, 10px) rotate(20deg); }
+@media (prefers-reduced-motion: reduce) { .eye { transform: none !important; } .lid { transition: none; } }
 #search, #result, .note { position: relative; max-width: 940px; margin-inline: auto; text-align: left; }
 #search { background: #262831; color: #fff; border: 2px solid #4a4c59; border-radius: 28px; padding: 22px 24px; }
 /* The box grows with the text. */
