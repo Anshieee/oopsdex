@@ -46,7 +46,7 @@ var mistakes = []mistake{
 
 	// Login and access
 	{"md5 passwords (PHP)", "a.php", `$user->password = md5($request->password);`, ""},
-	{"md5 passwords (Python)", "a.py", `password_hash = hashlib.md5(password.encode()).hexdigest()`, ""},
+	{"md5 passwords (Python)", "a.py", `password_hash = hashlib.md5(password.encode()).hexdigest()`, "security/python/weak-password-hash"},
 	{"unchecked login token (Node.js)", "a.js", `const user = jwt.decode(req.headers.authorization);`, "security/js/node/login-token-not-checked"},
 	{"unchecked login token (Python)", "a.py", `data = jwt.decode(token, options={"verify_signature": False})`, ""},
 	{"Math.random for tokens", "a.js", `const resetToken = Math.random().toString(36).slice(2);`, "security/js/predictable-token"},
