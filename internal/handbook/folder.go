@@ -4,7 +4,7 @@ import "strings"
 
 // Folders whose name isn't just the word with a capital letter.
 var folderNames = map[string]string{
-	"js": "JavaScript", "node": "Node.js", "npm": "npm", "php": "PHP", "dotnet": ".NET",
+	"js": "JavaScript", "http": "HTTP", "node": "Node.js", "npm": "npm", "php": "PHP", "dotnet": ".NET",
 	"nextjs": "Next.js", "vue": "Vue", "ts": "TypeScript", "fastapi": "FastAPI",
 }
 
