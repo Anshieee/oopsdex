@@ -21,5 +21,12 @@ and run commands on the computer.
    ```json
    "csp": "default-src 'self'"
    ```
-2. Add only the sources the app really needs, for example
-   `"default-src 'self'; img-src 'self' asset: https://asset.localhost"`.
+2. If the app needs more, add only these sources. This also lets the page talk to Rust,
+   and show files as pictures:
+   ```json
+   "csp": {
+     "default-src": "'self'",
+     "connect-src": "ipc: http://ipc.localhost",
+     "img-src": "'self' asset: http://asset.localhost"
+   }
+   ```
